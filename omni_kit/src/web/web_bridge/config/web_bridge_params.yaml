@@ -1,0 +1,51 @@
+# web_bridge ROS params.
+# §13 MQTT schema (omnikit/{robot_id}/{cmd|evt}/{category}) ↔ ext_control_node 변환.
+web_bridge_node:
+  ros__parameters:
+    # MQTT broker — default는 docker compose의 mosquitto 컨테이너 (검증용).
+    # 같은 docker network이면 host="mosquitto", host network면 "localhost".
+    #
+    # 통합 broker (EC2 + Nginx WSS 종단)로 붙으려면 launch 시점에 override:
+    #   ros2 launch web_bridge web_bridge.launch.py \
+    #     broker_host:=k14s303.p.ssafy.io broker_port:=443 \
+    #     mqtt_transport:=websockets mqtt_ws_path:=/mqtt \
+    #     mqtt_username:=omnikit mqtt_password:=...
+    broker_host: localhost
+    broker_port: 1883
+    mqtt_username: ''
+    mqtt_password: ''
+    mqtt_keepalive_sec: 30
+    # mqtt_transport: 'tcp' (검증 환경 로컬 broker) | 'websockets' (운영 Nginx WSS).
+    # 'websockets' 시 mqtt_link가 ws_set_options(path=mqtt_ws_path) + tls_set() 자동 적용.
+    mqtt_transport: 'tcp'
+    mqtt_ws_path: '/mqtt'
+
+    # robot 식별자 = UR5 시리얼 그대로. 사람 친화적 별칭 (ur5_main 등) 매핑은
+    # backend DB의 robot.mqtt_topic 컬럼에서. multi-robot 확장 시 row 추가.
+    robot_id: "2019350996"
+
+    # evt/status publish rate. §13 권장 50–100ms (10–20Hz).
+    status_publish_rate_hz: 10.0
+
+    # cmd/freedrive timeoutSeconds default (payload에서 누락 시 사용).
+    freedrive_default_timeout_sec: 300.0
+
+    # ROS topic 경로 (변경 시 매핑 자동 추적).
+    joint_states_topic: /joint_states
+    tcp_pose_topic: /tcp_pose_broadcaster/pose
+    motion_state_topic: /ur5/motion_state
+    safety_mode_topic: /io_and_status_controller/safety_mode
+
+    # ROS service 경로.
+    emergency_stop_service: /ur5/ext/emergency_stop
+    set_freedrive_service: /ur5/ext/set_freedrive
+    set_gripper_service: /ur5/set_gripper
+    recover_service: /ur5/ext/recover
+    save_program_service: /ur5/ext/save_program
+    run_program_service: /ur5/ext/run_program
+
+    # ROS action 경로.
+    move_to_pose_action: /ur5/move_to_pose
+
+    # idempotency cache 크기 (M5).
+    message_id_cache_size: 1024

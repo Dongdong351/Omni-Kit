@@ -1,0 +1,181 @@
+services:
+  postgres:
+    # pgvector 확장이 schema_postgres.sql에서 사용됨 (CREATE EXTENSION vector).
+    # alpine 변형은 공식 미제공이라 데비안 베이스 이미지 사용.
+    image: pgvector/pgvector:pg16
+    container_name: omnikit-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-omnikit}
+      POSTGRES_USER: ${POSTGRES_USER:-omnikit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      TZ: Asia/Seoul
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # 첫 기동(빈 볼륨)일 때만 자동 적용됨. 재적용하려면 `docker compose down -v` 후 up.
+      # schema_postgres.sql/ 는 디렉토리로, 안에 01-schema.sql 이 있음. 디렉토리 마운트로 초기화.
+      - ./web/docs/spec/schema_postgres.sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-omnikit} -d ${POSTGRES_DB:-omnikit}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: omnikit-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: omnikit-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    healthcheck:
+      # $SYS/# 한 메시지 받아오면 OK. 컨테이너 안에 mosquitto_sub가 포함됨.
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/#' -C 1 -W 3 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./web/backend
+    image: omnikit-backend:local
+    container_name: omnikit-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Seoul
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-omnikit}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-omnikit}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      MQTT_BROKER_URL: tcp://mosquitto:1883
+      MQTT_CLIENT_ID: omnikit-backend
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      AI_AGENT_URL: http://ai-agent:8001
+      # STT는 Tauri 클라이언트에 임베드되어 서버 컨테이너 없음
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production-please-rotate}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-3600000}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
+      AUTH_DEV_TOKEN_EXPOSED: ${AUTH_DEV_TOKEN_EXPOSED:-false}
+      OMNIKIT_SEED_ENABLED: ${OMNIKIT_SEED_ENABLED:-true}
+      OMNIKIT_E2E_ENABLED: ${OMNIKIT_E2E_ENABLED:-false}
+      OMNIKIT_E2E_TOKEN: ${OMNIKIT_E2E_TOKEN:-}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Omni-Kit}
+      # backend WebAuthnConfig 가 properties.rpOrigin() 단일을 Yubico .origins() 에 등록.
+      # frontend (Vite dev) 가 호출하는 origin 과 일치해야 attestation 검증 통과.
+      WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-http://localhost:5173}
+      # dev-skip 은 정상 흐름 검증 시 false. 임시 우회가 필요할 때만 환경변수로 true 설정.
+      OMNIKIT_SECURITY_DEV_SKIP_DEVICE_CHECK: ${OMNIKIT_SECURITY_DEV_SKIP_DEVICE_CHECK:-false}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  ai-agent:
+    build:
+      context: ./web/ai-agent
+    image: omnikit-ai-agent:local
+    container_name: omnikit-ai-agent
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      # GEMINI_API_KEY: ${GEMINI_API_KEY:-}   # AI Agent 담당이 시작할 때 활성화
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # SenseVoice Small ONNX — 모바일/원격/관리자 측 STT
+  # (로봇 PC 측은 별도 = faster-whisper large-v3-turbo + GPU)
+  sensevoice:
+    build:
+      context: ./web/sensevoice
+    image: omnikit-sensevoice:local
+    container_name: omnikit-sensevoice
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      SENSEVOICE_LANGUAGE: ko
+      SENSEVOICE_QUANTIZE: "true"
+      SENSEVOICE_MAX_CONCURRENT: "1"   # CPU spike 방지 + E-Stop 응답성 보호
+    ports:
+      - "8002:8002"
+    volumes:
+      - sensevoice-models:/models       # 모델 캐시 (재시작 시 다운로드 회피)
+    # 메모리 한계 — Small ONNX 추론 RAM ~1.5 GB
+    mem_limit: 1.2g
+    mem_reservation: 512m
+    # CPU 한계 — 4 vCPU 중 1.5 만 STT, 로봇 제어가 다른 코어 활용
+    cpus: "1.5"
+    cpu_shares: 512
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8002/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  nginx:
+    image: nginx:alpine
+    container_name: omnikit-nginx
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+      ai-agent:
+        condition: service_started
+      sensevoice:
+        condition: service_started
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./web/frontend/dist:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata:
+  redisdata:
+  mosquitto-data:
+  mosquitto-log:
+  sensevoice-models:

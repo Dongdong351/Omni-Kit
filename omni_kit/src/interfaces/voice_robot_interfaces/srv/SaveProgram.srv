@@ -1,0 +1,27 @@
+# pickplace pattern program 자동 저장 — Phase 4 Step 3.
+# 흐름:
+#   setup:    PTP to home_waypoint
+#   loop × N: source approach → LIN source → grip → LIN source approach
+#             → target approach → LIN target → place → LIN target approach
+#   teardown: PTP to home_waypoint
+# 모든 approach는 base_link 기준 z+offset (approach_offset_z_mm).
+string name
+string source_waypoint           # 집을 위치 (예: "B")
+string target_waypoint           # 놓을 위치 (예: "D")
+float64 approach_offset_z_mm     # 0이면 default 100.0mm
+string home_waypoint             # 빈 문자열이면 "home"
+# program 단위 default vel/acc scale (0.0~1.0). 0이면 노드 default(0.1) 사용.
+# step에 명시 없으면 이 값 사용. run_program의 override가 더 우선.
+float64 default_vel_scale
+float64 default_acc_scale
+# Gripper 파라미터 (work piece 크기 + 잡는 힘). 0이면 template default 사용.
+# - grip_width_mm: close 시 target_diameter (잡을 물체 두께/직경 mm).  default 37.5
+# - release_width_mm: open 시 target_diameter (풀어준 후 빠지는 크기 mm). default 55.0
+# - grip_force_n: 잡는 힘 (Newton). gripper_service가 percentage 변환. default 40.0
+float64 grip_width_mm
+float64 release_width_mm
+float64 grip_force_n
+bool overwrite
+---
+bool success
+string message

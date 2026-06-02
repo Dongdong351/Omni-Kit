@@ -1,0 +1,49 @@
+name: omnikit
+
+# Prometheus + Grafana — 옵션 활성. 16GB EC2 평상시엔 비활성 권장.
+# 활성:   docker compose -f docker-compose.common.yml -f docker-compose.monitoring.yml up -d
+# 비활성(monitoring 만): docker compose -f docker-compose.monitoring.yml down
+
+networks:
+  omnikit-net:
+    external: true
+    name: omnikit-net
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: prometheus
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=14d"      # 16GB EC2 — 보관기간 짧게
+      - "--storage.tsdb.retention.size=5GB"
+    volumes:
+      - /opt/omnikit/data/prometheus:/prometheus
+      - /opt/omnikit/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    expose:
+      - "9090"
+    networks:
+      - omnikit-net
+    mem_limit: 1500m
+    mem_reservation: 512m
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: grafana
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/monitoring.env
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - /opt/omnikit/data/grafana:/var/lib/grafana
+    expose:
+      - "3000"
+    networks:
+      - omnikit-net
+    mem_limit: 512m
+    mem_reservation: 192m

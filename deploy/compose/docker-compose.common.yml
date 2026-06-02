@@ -1,0 +1,198 @@
+name: omnikit
+
+# 운영(EC2) 공용 인프라 — Blue/Green 전환 대상이 아닌 구성요소
+# 인프라_운영_가이드.md §3.5.1 기준. 절대경로(/opt/omnikit)는 EC2 폴더 구조 가정.
+
+networks:
+  omnikit-net:
+    name: omnikit-net
+    driver: bridge
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /opt/omnikit/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /opt/omnikit/nginx/conf.d:/etc/nginx/conf.d:ro
+      - /opt/omnikit/nginx/upstream:/etc/nginx/upstream:ro
+      - /opt/omnikit/nginx/ssl:/etc/nginx/ssl:ro
+      - /opt/omnikit/frontend:/deploy/frontend:ro
+      - /opt/omnikit/logs/nginx:/var/log/nginx
+    networks:
+      - omnikit-net
+    mem_limit: 256m
+    mem_reservation: 64m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/postgres.env
+    environment:
+      TZ: Asia/Seoul
+    # 16GB EC2 — 기본값(shared_buffers=128MB, work_mem=4MB)에서 절제값으로 명시.
+    # 트래픽 늘면 work_mem 우선 상향. pgvector 검색이 무거워지면 maintenance_work_mem 추가.
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=8MB"
+      - "-c"
+      - "maintenance_work_mem=128MB"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "effective_cache_size=2GB"
+    volumes:
+      - /opt/omnikit/data/postgres:/var/lib/postgresql/data
+      # 첫 기동(빈 볼륨)에만 자동 적용. 운영 스키마는 마이그레이션 도구로 관리 권장.
+      - /opt/omnikit/data/postgres-init:/docker-entrypoint-initdb.d:ro
+    expose:
+      - "5432"
+    mem_limit: 2g
+    mem_reservation: 1g
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/redis.env
+    environment:
+      TZ: Asia/Seoul
+    # 16GB EC2 — maxmemory 상한 + 캐시 evict 정책 명시. 토큰/세션은 TTL 자동 만료.
+    # sh -c 래퍼: env_file 의 REDIS_PASSWORD 를 컨테이너 셸이 expansion. (직접 args 로 전달하면 redis-server 가 literal 로 인식)
+    command:
+      - "sh"
+      - "-c"
+      - 'exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD" --maxmemory 512mb --maxmemory-policy allkeys-lru'
+    volumes:
+      - /opt/omnikit/data/redis:/data
+    expose:
+      - "6379"
+    mem_limit: 768m
+    mem_reservation: 256m
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: mqtt
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - /opt/omnikit/data/mqtt/config:/mosquitto/config:ro
+      - /opt/omnikit/data/mqtt/data:/mosquitto/data
+      - /opt/omnikit/data/mqtt/log:/mosquitto/log
+    expose:
+      - "1883"
+      - "9001"
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/#' -C 1 -W 3 -u $$MQTT_USERNAME -P $$MQTT_PASSWORD >/dev/null 2>&1 || mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/#' -C 1 -W 3 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    env_file:
+      - /opt/omnikit/env/mqtt.env
+    mem_limit: 256m
+    mem_reservation: 64m
+
+  # Prometheus / Grafana 는 메모리 부담을 고려해 docker-compose.monitoring.yml 로 분리.
+  # 16GB EC2 + 풀 Blue/Green 환경에서 평상시는 비활성, 트래픽/메트릭이 발생하는 시점부터 활성화.
+  # 활성: docker compose -f docker-compose.common.yml -f docker-compose.monitoring.yml up -d
+
+  # Whisper Large-v3-turbo (faster-whisper) — 모바일/원격/관리자 측 STT.
+  # 색상 무관(블루그린 분리 X) — common 에 둠.
+  # 로봇 PC 측 stt_node 와 동일 모델 가중치 공유 (그쪽은 cuda+float16, 여기는 cpu+int8).
+  # 컨테이너/이미지 이름은 sensevoice 유지 — nginx 라우팅(/stt/ → sensevoice:8002)과 Jenkins 라인 호환.
+  sensevoice:
+    image: ${IMAGE_NAMESPACE:-omnikit}/sensevoice:${SENSEVOICE_IMAGE_TAG:-latest}
+    container_name: sensevoice
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      WHISPER_MODEL: large-v3-turbo
+      WHISPER_DEVICE: cpu
+      WHISPER_COMPUTE_TYPE: int8
+      WHISPER_LANGUAGE: ko
+      WHISPER_NUM_THREADS: "2"           # cpus 2.0 한계와 짝
+      WHISPER_BEAM_SIZE: "5"
+      WHISPER_VAD_FILTER: "true"
+      WHISPER_MAX_CONCURRENT: "1"        # CPU spike 방지 + E-Stop 응답성 보호
+    volumes:
+      - /opt/omnikit/data/sensevoice:/models   # 모델 캐시 (재기동 시 HF 재다운로드 회피)
+    expose:
+      - "8002"
+    networks:
+      - omnikit-net
+    # Whisper Large-v3-turbo int8 상주 ~2 GB + 추론 시 +0.5 GB → 1.5 배 마진
+    mem_limit: 3g
+    mem_reservation: 2g
+    # CPU 한계 — 4 vCPU 중 2 만 STT, 나머지는 Spring/Jenkins/Agent 보장
+    cpus: "2.0"
+    cpu_shares: 512
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8002/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s   # Whisper 첫 다운로드+로드는 SenseVoice보다 오래 걸림
+
+  jenkins:
+    # 커스텀 이미지 — jenkins/jenkins:lts-jdk21 위에 docker CLI + rsync + compose v2 추가.
+    # 레시피: ./jenkins/Dockerfile (compose 파일 기준 상대경로).
+    # 빌드: docker compose -f docker-compose.common.yml build jenkins
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    image: omnikit/jenkins:custom
+    container_name: jenkins
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/jenkins.env
+    user: root          # docker.sock 사용을 위해. seccomp/profile은 별도로 강화 권장.
+    # 16GB EC2 가정 — JVM heap 을 1.5GB 로 제한해 빌드 피크 시에도 다른 컨테이너 영역 침범 방지.
+    # JAVA_OPTS 는 jenkins.env 에서도 오버라이드 가능.
+    environment:
+      TZ: Asia/Seoul
+      JAVA_OPTS: "-Xmx1500m -XX:MaxRAMPercentage=70"
+    volumes:
+      - /opt/omnikit/data/jenkins:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/omnikit:/opt/omnikit
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    networks:
+      - omnikit-net
+    mem_limit: 2g
+    mem_reservation: 768m

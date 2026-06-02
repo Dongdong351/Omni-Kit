@@ -1,0 +1,16 @@
+# vcstool 형식 — 외부 ROS2 패키지 정의
+# 사용법:
+#   cd omni_kit
+#   vcs import src/external < dependencies.repos
+#   bash ../scripts/setup/post_vcs_import.sh    # ← T-06 패치 (OnRobot URCap 공존)
+# 상세: omni_kit/src/external/README.md, CONTRIBUTING.md §6, scripts/setup/README.md
+
+repositories:
+  Universal_Robots_ROS2_Driver:
+    type: git
+    url: https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver.git
+    version: "2.12.0"
+  OnRobot_ROS2:
+    type: git
+    url: https://github.com/Noohcha-kim/OnRobot_ROS2.git
+    version: main

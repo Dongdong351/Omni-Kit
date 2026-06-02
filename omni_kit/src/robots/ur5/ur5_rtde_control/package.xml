@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ur5_rtde_control</name>
+  <version>0.0.1</version>
+  <description>UR5 슬롯 픽플레이스 (ur_rtde 기반). MoveIt 의존 없이 RTDE 채널만으로 IK/FK/cartesian 처리. ur5_waypoint_controller의 ur_rtde 버전.</description>
+  <maintainer email="dolong014@gmail.com">dolong014</maintainer>
+  <license>TODO: License declaration</license>
+
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>onrobot_msgs</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -1,0 +1,66 @@
+name: omnikit-blue
+
+# Blue 색상 애플리케이션. Jenkins가 SPRING_IMAGE_TAG / AI_AGENT_IMAGE_TAG 를 export 한 후 실행.
+# 실행 예: docker compose -f docker-compose.blue.yml pull && docker compose -f docker-compose.blue.yml up -d
+
+networks:
+  omnikit-net:
+    external: true
+    name: omnikit-net
+
+services:
+  spring-blue:
+    image: ${REGISTRY}/spring:${SPRING_IMAGE_TAG}
+    container_name: spring-blue
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/common.env
+      - /opt/omnikit/env/spring.env
+    environment:
+      TZ: Asia/Seoul
+      SERVER_PORT: 8080
+      APP_COLOR: blue
+      AI_AGENT_URL: http://ai-agent-active:8001
+      # STT는 Tauri 클라이언트에 임베드되어 서버 컨테이너 없음 (인프라_운영_가이드 §"로컬 STT 분리형")
+      # JDK 17+ 는 cgroup 인지 → mem_limit 의 75%를 heap 으로 자동 사용 (≈1.5GB)
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75 -XX:+UseG1GC"
+    # 활성 색 파일 RO 마운트 — MqttLifecycleManager 가 읽어 Blue/Green MQTT 충돌 방지.
+    volumes:
+      - /opt/omnikit/apps/spring/current-color:/opt/omnikit/active-color:ro
+    expose:
+      - "8080"
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 2g
+    mem_reservation: 1g
+
+  ai-agent-blue:
+    image: ${REGISTRY}/ai-agent:${AI_AGENT_IMAGE_TAG}
+    container_name: ai-agent-blue
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/common.env
+      - /opt/omnikit/env/ai-agent.env
+    environment:
+      TZ: Asia/Seoul
+      APP_COLOR: blue
+    expose:
+      - "8001"
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    # FastAPI + Gemini API 호출 중심 → 가벼움. 1차에선 단순 매핑이라 더 작아도 무방.
+    mem_limit: 768m
+    mem_reservation: 256m
+

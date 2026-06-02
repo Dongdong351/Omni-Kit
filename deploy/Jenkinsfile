@@ -1,0 +1,268 @@
+// Omni-Kit 배포 파이프라인
+//   - GitLab push (develop) → Jenkins → build image → deploy on same EC2
+//   - 이미지 태그: YYYYMMDD-HHMMSS-<git_short_sha> (immutable)
+//   - 변경된 서비스만 빌드/배포 (단순 git diff 기반)
+//   - 실패 시 자동 rollback (활성 색상을 직전으로 되돌림)
+//
+// Container Registry 미사용 (단일 EC2 + 컨테이너 이중화 블루그린).
+// Jenkins 컨테이너가 호스트 dockerd 에 직접 빌드 → 같은 dockerd 가
+// deploy 단계에서 그 이미지를 그대로 사용. push/pull 왕복 불필요.
+
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    skipDefaultCheckout(true)
+    timeout(time: 30, unit: 'MINUTES')
+  }
+
+  environment {
+    OMNIKIT_HOME = '/opt/omnikit'
+    // 로컬 이미지 namespace. registry-host 없음 → 외부 push/pull 시도 안 함.
+    IMAGE_NAMESPACE = 'omnikit'
+  }
+
+  stages {
+    // ── develop 브랜치만 EC2 배포 대상 ──
+    // multibranch가 발견한 feature/*, local 등은 컴파일은 통과하되 어떤 stage도 실행하지 않음.
+    // GitLab webhook 트리거는 multibranch + gitlab-branch-source 가 이미 처리하므로 별도 triggers 블록 불필요.
+    stage('Develop only') {
+      when { branch 'develop' }
+      stages {
+        stage('Checkout') {
+          steps {
+            checkout scm
+            script {
+              env.GIT_SHORT = sh(returnStdout: true, script: "git rev-parse --short HEAD").trim()
+              env.GIT_SHA   = sh(returnStdout: true, script: "git rev-parse HEAD").trim()
+              env.IMAGE_TAG = "${new Date().format('yyyyMMdd-HHmmss')}-${env.GIT_SHORT}"
+              env.PREV_SHA  = sh(returnStdout: true, script: "git rev-parse HEAD~1 2>/dev/null || echo ''").trim()
+              // 변경감지 base 를 '마지막 성공 배포 SHA'(과거일 수 있음)로 쓰기 위해,
+              // 얕은 클론이면 히스토리를 넓혀 그 SHA 까지 diff 가능하게 한다.
+              // 완전 클론(.git/shallow 없음)은 그대로 둠 — depth 옵션을 주면 오히려 잘림.
+              // 넓히기 실패해도 무방(아래 reachable 검사로 안전 폴백).
+              sh "test -f .git/shallow && (git fetch --unshallow 2>/dev/null || git fetch --depth=200 2>/dev/null || true) || true"
+              echo "Image tag: ${env.IMAGE_TAG}"
+            }
+          }
+        }
+
+        stage('Detect Changes') {
+          steps {
+            script {
+              // ── 변경감지 base 선정 (CI 누락 방지 핵심) ──
+              // 기존: HEAD~1 → tip 1개 커밋만 비교 → 다중 커밋 push / 빌드 실패 후 다음 커밋에서
+              //       앞 커밋의 영역 변경이 누락됨.
+              // 개선: base = '마지막 성공 배포 SHA' (EC2 마커, post{success} 에서만 전진).
+              //   - 빌드 실패 시 마커 미전진 → 다음 빌드가 누락분 재감지 (핵심 안전장치)
+              //   - 마커 없음(최초 도입 빌드) → 기존 HEAD~1 폴백 → 성공 시 마커 생성 (무중단 마이그레이션)
+              //   - 마커 있으나 로컬 히스토리에서 안 보임(얕은클론 등) → 안전상 전체 배포
+              //     (변경 누락보다 과배포가 안전 — 과배포는 현 상태 재배포일 뿐)
+              def markerFile = "${env.OMNIKIT_HOME}/apps/last-pipeline-sha"
+              def lastSha = sh(returnStdout: true, script: "cat ${markerFile} 2>/dev/null || true").trim()
+              String changedCsv = null
+              def base = ''
+              if (lastSha) {
+                boolean reachable = sh(returnStatus: true,
+                    script: "git cat-file -e ${lastSha}^{commit} 2>/dev/null") == 0
+                if (reachable) {
+                  base = lastSha
+                } else {
+                  echo "[detect] last-pipeline-sha(${lastSha}) 로컬 히스토리에 없음 → 안전상 전체 배포"
+                  changedCsv = 'spring,ai-agent,frontend,sensevoice,deploy'
+                }
+              }
+              if (changedCsv == null) {
+                if (!base) base = env.PREV_SHA              // 마커 없음 → 기존 HEAD~1 폴백
+                if (!base) {
+                  changedCsv = 'deploy'                     // 최초 빌드(web/* 비어있을 수 있음) — 기존 동작 유지
+                } else {
+                  def changed = []
+                  def diff = sh(returnStdout: true,
+                      script: "git diff --name-only ${base} HEAD").trim()
+                  // 정책 — EC2 배포 대상은 web/* + deploy/ 만. omni_kit/(ROS2 로봇팔), docs/, scripts/ 변경은 무시.
+                  if (diff.contains('web/backend/'))    changed << 'spring'
+                  if (diff.contains('web/ai-agent/'))   changed << 'ai-agent'
+                  if (diff.contains('web/frontend/'))   changed << 'frontend'
+                  if (diff.contains('web/sensevoice/')) changed << 'sensevoice'
+                  if (diff.contains('deploy/'))         changed << 'deploy'
+                  changedCsv = changed.join(',') ?: 'none'
+                }
+              }
+              env.CHANGED = changedCsv
+              // STT 두 영역:
+              //   - 로봇 PC 측: omni_kit/src/voice/stt_node (faster-whisper + GPU). 서버 무관.
+              //   - 모바일/원격: web/sensevoice (sherpa-onnx, CPU). 색상 무관 단일 컨테이너.
+              echo "[detect] base=${base ?: '(none)'} marker=${lastSha ?: '(none)'} → Changed: ${env.CHANGED}"
+            }
+          }
+        }
+
+        stage('Sync deploy assets') {
+          when { expression { env.CHANGED.contains('deploy') } }
+          steps {
+            sh '''
+              set -e
+              mkdir -p ${OMNIKIT_HOME}/compose ${OMNIKIT_HOME}/nginx/conf.d ${OMNIKIT_HOME}/scripts
+              rsync -a --delete deploy/compose/ ${OMNIKIT_HOME}/compose/
+              rsync -a --delete deploy/nginx/conf.d/ ${OMNIKIT_HOME}/nginx/conf.d/
+              rsync -a deploy/nginx/nginx.conf ${OMNIKIT_HOME}/nginx/nginx.conf
+              # upstream/*-active.conf 는 색상 전환 상태이므로 sync 대상에서 제외
+              rsync -a --delete --exclude '*-active.conf' deploy/nginx/upstream/ ${OMNIKIT_HOME}/nginx/upstream/
+              rsync -a --delete deploy/scripts/ ${OMNIKIT_HOME}/scripts/
+              chmod +x ${OMNIKIT_HOME}/scripts/*.sh
+              # NGINX 검증 + reload
+              docker exec nginx nginx -t
+              docker exec nginx nginx -s reload || true
+            '''
+          }
+        }
+
+        stage('Build') {
+          parallel {
+            stage('spring') {
+              when { expression { env.CHANGED.contains('spring') } }
+              steps {
+                sh '''
+                  IMG=${IMAGE_NAMESPACE}/spring:${IMAGE_TAG}
+                  docker build -t ${IMG} -f web/backend/Dockerfile web/backend
+                '''
+              }
+            }
+            stage('ai-agent') {
+              when { expression { env.CHANGED.contains('ai-agent') } }
+              steps {
+                sh '''
+                  IMG=${IMAGE_NAMESPACE}/ai-agent:${IMAGE_TAG}
+                  docker build -t ${IMG} -f web/ai-agent/Dockerfile web/ai-agent
+                '''
+              }
+            }
+            // frontend 는 Multi-stage Dockerfile 로 빌드 — 결과 이미지에 정적 파일(/dist) 만 들어있음.
+            // 컨테이너로 띄우는 게 아니라, frontend-deploy.sh 가 이미지에서 dist 를 호스트로 추출 후
+            // /opt/omnikit/frontend/<color> 에 두고 'current' 심볼릭 링크를 atomic 교체.
+            stage('frontend') {
+              when { expression { env.CHANGED.contains('frontend') } }
+              steps {
+                sh '''
+                  IMG=${IMAGE_NAMESPACE}/frontend:${IMAGE_TAG}
+                  docker build -t ${IMG} -f web/frontend/Dockerfile web/frontend
+                '''
+              }
+            }
+            // sensevoice — 색상 무관 단일 컨테이너. SenseVoice Small ONNX (sherpa-onnx, CPU).
+            stage('sensevoice') {
+              when { expression { env.CHANGED.contains('sensevoice') } }
+              steps {
+                sh '''
+                  IMG=${IMAGE_NAMESPACE}/sensevoice:${IMAGE_TAG}
+                  docker build -t ${IMG} -f web/sensevoice/Dockerfile web/sensevoice
+                '''
+              }
+            }
+          }
+        }
+
+        stage('Deploy') {
+          steps {
+            script {
+              // 컨테이너 서비스(spring/ai-agent) — 블루그린 컨테이너 이중화
+              ['spring', 'ai-agent'].each { svc ->
+                if (env.CHANGED.contains(svc)) {
+                  sh "${OMNIKIT_HOME}/scripts/deploy.sh ${svc} ${IMAGE_TAG}"
+                } else {
+                  echo "skip ${svc} (unchanged)"
+                }
+              }
+              // 정적 frontend — 이미지에서 dist 추출 + atomic 심볼릭 링크 교체
+              if (env.CHANGED.contains('frontend')) {
+                sh "${OMNIKIT_HOME}/scripts/frontend-deploy.sh ${IMAGE_TAG}"
+              } else {
+                echo "skip frontend (unchanged)"
+              }
+              // sensevoice — 색상 무관. 새 이미지 태그 export 후 docker compose recreate.
+              // 모델은 /opt/omnikit/data/sensevoice 볼륨에 캐시되어 재기동 시 재다운로드 회피.
+              // start_period 30s + interval 15s 라 healthy 표시까지 최대 ~45s — 그 후 Smoke Test.
+              if (env.CHANGED.contains('sensevoice')) {
+                sh """
+                  set -e
+                  cd ${OMNIKIT_HOME}/compose
+                  export SENSEVOICE_IMAGE_TAG=${IMAGE_TAG}
+                  docker compose -f docker-compose.common.yml up -d --no-deps sensevoice
+                  echo '[deploy] waiting for sensevoice healthy (max 90s)...'
+                  for i in \$(seq 1 18); do
+                    STATUS=\$(docker inspect --format '{{.State.Health.Status}}' sensevoice 2>/dev/null || echo none)
+                    echo \"  [\$i] \$STATUS\"
+                    if [ \"\$STATUS\" = 'healthy' ]; then break; fi
+                    sleep 5
+                  done
+                """
+              } else {
+                echo "skip sensevoice (unchanged)"
+              }
+            }
+          }
+        }
+
+        // Smoke Test — 앱 컨테이너가 실제로 (재)배포된 빌드에서만 실행.
+        //   - 인프라(nginx)만 변경된 빌드: 검증할 앱이 없음 → skip
+        //   - actuator/health, agent/health 는 spring/ai-agent 컨테이너가 떠있어야 의미 있음
+        //   - nginx 자체 헬스(/health)는 80 에서 직접 200 응답하므로 redirect/SSL 우회
+        // Smoke Test — 외부 도메인 기준 라이브 검증. (jenkins 컨테이너 → curl → 도메인 → nginx → 백엔드)
+        // common.env 의 APP_DOMAIN 로드해서 단일 진실원천 유지 (SSAFY 환경/로컬 환경 구분 가능).
+        stage('Smoke Test') {
+          when {
+            expression { env.CHANGED.contains('spring') || env.CHANGED.contains('ai-agent') || env.CHANGED.contains('frontend') || env.CHANGED.contains('sensevoice') }
+          }
+          steps {
+            sh '''
+              set -e
+              set -a; . ${OMNIKIT_HOME}/env/common.env; set +a
+              # 인프라 헬스 (80 직접 응답, redirect 없음)
+              curl -fs http://${APP_DOMAIN}/health > /dev/null
+              # 앱별 헬스 — 변경된 서비스만 검증
+              if echo "${CHANGED}" | grep -q spring;   then curl -fks https://${APP_DOMAIN}/actuator/health | grep -q '"status":"UP"'; fi
+              if echo "${CHANGED}" | grep -q ai-agent; then curl -fks https://${APP_DOMAIN}/agent/health     | grep -q '"status":"ok"'; fi
+              if echo "${CHANGED}" | grep -q frontend; then curl -fksI https://${APP_DOMAIN}/ | head -1 | grep -q "200"; fi
+              if echo "${CHANGED}" | grep -q sensevoice; then curl -fks https://${APP_DOMAIN}/stt/health | grep -q '"status":"ok"'; fi
+            '''
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    failure {
+      script {
+        echo 'Build failed. Attempting auto-rollback for services that were just deployed.'
+        ['spring', 'ai-agent'].each { svc ->
+          if (env.CHANGED?.contains(svc)) {
+            sh "${OMNIKIT_HOME}/scripts/rollback.sh ${svc} || true"
+          }
+        }
+        // frontend 는 atomic symlink 가 이미 자체 안전망이지만, 명시적 이전 색상 복구도 시도.
+        if (env.CHANGED?.contains('frontend')) {
+          sh "${OMNIKIT_HOME}/scripts/frontend-rollback.sh || true"
+        }
+      }
+    }
+    success {
+      script {
+        // 변경감지 base 전진 — 빌드가 끝까지(스모크 포함) 성공한 경우에만.
+        //   부분 실패(빌드/배포/스모크) = build FAILED = 이 블록 미실행 = 마커 미전진
+        //   → 다음 빌드가 누락분을 다시 감지 (HEAD~1 누락 문제의 근본 해소)
+        // develop 외 브랜치는 배포 로직 자체가 없으므로 마커도 건드리지 않음.
+        if (env.BRANCH_NAME == 'develop' && env.GIT_SHA) {
+          sh "mkdir -p ${OMNIKIT_HOME}/apps && echo ${env.GIT_SHA} > ${OMNIKIT_HOME}/apps/last-pipeline-sha"
+          echo "[detect] last-pipeline-sha → ${env.GIT_SHA}"
+        }
+      }
+    }
+    always {
+      echo "[pipeline] finished — branch=${env.BRANCH_NAME} build=${env.BUILD_NUMBER} result=${currentBuild.currentResult}"
+    }
+  }
+}

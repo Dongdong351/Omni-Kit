@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ur5_voice_app</name>
+  <version>0.0.0</version>
+  <description>UR5 + voice 트랙 통합 launch (stt + llm + tts). 손동완 ur5 트랙과 분리.</description>
+  <maintainer email="jjy092801@naver.com">ssafy</maintainer>
+  <license>TODO: License declaration</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <exec_depend>stt_node</exec_depend>
+  <exec_depend>llm_agent</exec_depend>
+  <exec_depend>tts_node</exec_depend>
+  <exec_depend>ur_robot_driver</exec_depend>
+  <exec_depend>onrobot_driver</exec_depend>
+  <exec_depend>ur_moveit_config</exec_depend>
+  <exec_depend>ur5_waypoint_controller</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

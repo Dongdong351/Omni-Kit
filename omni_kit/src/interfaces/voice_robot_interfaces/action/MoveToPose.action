@@ -1,0 +1,32 @@
+# MoveToPose — UR5 Pilz PTP/LIN motion via MoveIt2 (ur5_ext_control 사용)
+# 단위: position은 mm, orientation은 deg (프로젝트 단위 정책 준수, JogPose 패턴)
+
+# Goal ────────────────────────────────────────────
+string reference_frame              # "base" | "tool" | "home"
+                                    #   "base": base_link 기준 절대 좌표
+                                    #   "tool": 현재 TCP(tool0_controller) 기준 상대 변위
+                                    #   "home": 사전 정의 joint config로 PTP. position/orientation 무시.
+geometry_msgs/Vector3 position_mm
+geometry_msgs/Vector3 orientation_rpy_deg
+string motion_type                  # "PTP" | "LIN"  (Pilz). reference_frame=="home"이면 항상 PTP.
+float64 vel_scale                   # 0.0~1.0  (0이면 기본값 0.1 사용)
+float64 acc_scale                   # 0.0~1.0  (0이면 기본값 0.1 사용)
+bool dry_run                        # true면 plan만 (execute 없음)
+string home_name                    # reference_frame=="home"일 때 home pose 이름.
+                                    # 빈 문자열이면 default home (params.home_joints_deg).
+                                    # 향후 named home (home_pick, home_place) 확장 여지.
+float64[] joint_angles_deg          # joint goal mode (cmd/move_joint path).
+                                    # len==6이면 joint mode → position/orientation/reference_frame 무시
+                                    #   Pilz PTP plan_to_joint로 직접 plan
+                                    # len==0이면 pose mode (기존 동작 — position+orientation 사용)
+                                    # 그 외 length는 reject
+---
+# Result ──────────────────────────────────────────
+bool success
+string message
+float64 planning_time_sec
+float64 execution_time_sec
+---
+# Feedback ────────────────────────────────────────
+float32 progress                    # 0.0~1.0
+string phase                        # "planning" | "executing"

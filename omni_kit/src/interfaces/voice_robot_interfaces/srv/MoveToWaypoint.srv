@@ -1,0 +1,12 @@
+# waypoint_name 또는 target_pose 둘 중 하나만 채울 것.
+# - waypoint_name 비어있고 target_pose.header.frame_id 비어있지 않으면 → 직접 좌표 모드.
+# - 둘 다 채워져 있으면 reject (사용자 의도 모호).
+# - 둘 다 비어있으면 reject.
+# vision picking에서는 받은 PoseStamped를 그대로 target_pose에 실어 호출.
+string waypoint_name
+geometry_msgs/PoseStamped target_pose
+float64 vel_scale
+float64 acc_scale
+---
+bool success
+string message

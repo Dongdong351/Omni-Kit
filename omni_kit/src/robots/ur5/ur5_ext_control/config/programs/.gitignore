@@ -1,0 +1,5 @@
+# ext_control이 cmd/run_program SaveProgram 호출 시 동적 생성하는 yaml 무시.
+# 정식 등록 program은 아래에 명시.
+*.yaml
+!Q.yaml
+!vision_program.yaml

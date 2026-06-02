@@ -1,0 +1,63 @@
+name: omnikit-green
+
+# Green 색상 애플리케이션. blue와 동일 구조. 컨테이너명/APP_COLOR만 green으로 분리.
+
+networks:
+  omnikit-net:
+    external: true
+    name: omnikit-net
+
+services:
+  spring-green:
+    image: ${REGISTRY}/spring:${SPRING_IMAGE_TAG}
+    container_name: spring-green
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/common.env
+      - /opt/omnikit/env/spring.env
+    environment:
+      TZ: Asia/Seoul
+      SERVER_PORT: 8080
+      APP_COLOR: green
+      AI_AGENT_URL: http://ai-agent-active:8001
+      # STT는 Tauri 클라이언트에 임베드되어 서버 컨테이너 없음
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75 -XX:+UseG1GC"
+    # 활성 색 파일 RO 마운트 — MqttLifecycleManager 가 읽어 Blue/Green MQTT 충돌 방지.
+    volumes:
+      - /opt/omnikit/apps/spring/current-color:/opt/omnikit/active-color:ro
+    expose:
+      - "8080"
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 2g
+    mem_reservation: 1g
+
+  ai-agent-green:
+    image: ${REGISTRY}/ai-agent:${AI_AGENT_IMAGE_TAG}
+    container_name: ai-agent-green
+    restart: unless-stopped
+    env_file:
+      - /opt/omnikit/env/common.env
+      - /opt/omnikit/env/ai-agent.env
+    environment:
+      TZ: Asia/Seoul
+      APP_COLOR: green
+    expose:
+      - "8001"
+    networks:
+      - omnikit-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: 768m
+    mem_reservation: 256m
+

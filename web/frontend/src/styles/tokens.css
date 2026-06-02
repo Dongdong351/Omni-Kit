@@ -1,0 +1,63 @@
+@font-face {
+  font-family: "GmarketSans";
+  src: url("../assets/fonts/GmarketSansTTFLight.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GmarketSans";
+  src: url("../assets/fonts/GmarketSansTTFMedium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GmarketSans";
+  src: url("../assets/fonts/GmarketSansTTFBold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-body: "GmarketSans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: "GmarketSans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Consolas", "Menlo", monospace;
+  --accent: #6E9CD5;
+  --accent-strong: #5085c4;
+  --accent-soft: rgba(110, 156, 213, .35);
+  --accent-tint: rgba(110, 156, 213, .08);
+  --bg: #f7f9fc;
+  --bg-soft: #fbfcfe;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f6f9fd;
+  --border: #e4e8ef;
+  --line: #e4e8ef;
+  --line-soft: #eef2f7;
+  --text: #1b2230;
+  --ink: #1b2230;
+  --ink-strong: #111827;
+  --muted: #6b7280;
+  --muted-light: #9aa6b6;
+  --success: #2cb87a;
+  --success-soft: rgba(44, 184, 122, .12);
+  --danger: #d94a4a;
+  --danger-soft: rgba(217, 74, 74, .1);
+  --warn: #e5a72c;
+  --warn-soft: rgba(229, 167, 44, .12);
+  --info-amber: #f4c150;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, .08);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, .12);
+  --transition: all .15s ease;
+}

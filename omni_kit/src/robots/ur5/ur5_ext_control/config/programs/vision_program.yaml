@@ -1,0 +1,41 @@
+schema_version: 2
+name: vision_program
+description: pickplace vision -> 4 (grip_w=37.5mm release_w=55.0mm force=40.0N)
+default_vel_scale: 0.3
+default_acc_scale: 0.1
+setup_steps:
+- waypoint: home
+  motion: PTP
+loop_steps:
+- waypoint: vision
+  motion: PTP
+  approach_offset_z_mm: 50.0
+- action: gripper_open
+  width_mm: 55.0
+  force_n: 40.0
+- waypoint: vision
+  motion: LIN
+- action: gripper_close
+  width_mm: 37.5
+  force_n: 40.0
+- waypoint: vision
+  motion: LIN
+  approach_offset_z_mm: 50.0
+- waypoint: '4'
+  motion: PTP
+  approach_offset_z_mm: 50.0
+- waypoint: '4'
+  motion: LIN
+- action: gripper_open
+  width_mm: 55.0
+  force_n: 40.0
+- waypoint: '4'
+  motion: LIN
+  approach_offset_z_mm: 50.0
+teardown_steps:
+- waypoint: home
+  motion: PTP
+source_waypoint: vision
+target_waypoint: '4'
+approach_offset_z_mm: 50.0
+home_waypoint: home

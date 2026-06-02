@@ -1,0 +1,17 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.12
+
+# faster-whisper — CTranslate2 기반 Whisper STT.
+# 로봇 PC 측 stt_node와 동일 라이브러리(같은 모델 가중치 공유).
+# CPU에서는 device="cpu" + compute_type="int8"로 운영.
+# large-v3-turbo는 1.1.0+ 에서 지원.
+faster-whisper==1.1.0
+
+# faster-whisper utils.py가 직접 import하지만 패키지 의존성 누락 — 명시.
+# huggingface_hub 1.x 전엔 transitive로 들어왔으나 1.x부턴 빠짐.
+requests==2.32.3
+
+# 오디오 처리
+soundfile==0.12.1
+numpy<2.0

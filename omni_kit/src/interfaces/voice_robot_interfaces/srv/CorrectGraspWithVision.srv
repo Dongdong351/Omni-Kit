@@ -1,0 +1,15 @@
+# 김경한 vision 영역 srv. D415로 reference_waypoint 위 작업물 중심점 추출 +
+# 좌표 보정. 출력 corrected_pose는 base_link 기준. dx/dy/dz는 reference 대비
+# delta (mm).
+#
+# 서버 측 구현 = 김경한 영역 (vision/realsense_bringup + object_detector).
+# LLM tool은 mock-first — srv 미연결 시 RealToolClient 핸들러가 synthetic
+# ±5mm 응답 + "[MOCK MODE]" 메시지로 fallback 박음.
+string reference_waypoint
+---
+bool success
+geometry_msgs/Pose corrected_pose
+float64 dx_mm                  # corrected - reference (base_link 기준)
+float64 dy_mm
+float64 dz_mm
+string message

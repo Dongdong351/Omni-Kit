@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ur5_planner_compare</name>
+  <version>0.1.0</version>
+  <description>Pilz PTP vs OMPL 경로 비교 시각화 — PPT 발표용 데모 (로컬 전용, remote push 안 함)</description>
+  <maintainer email="dolong014@gmail.com">dolong014</maintainer>
+  <license>Proprietary</license>
+
+  <depend>rclpy</depend>
+  <depend>moveit_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>ur5_ext_control</depend>
+  <depend>ur_moveit_config</depend>
+  <depend>ur_description</depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

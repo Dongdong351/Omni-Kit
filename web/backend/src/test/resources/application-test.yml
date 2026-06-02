@@ -1,0 +1,67 @@
+spring:
+  autoconfigure:
+    exclude: []
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: Asia/Seoul
+        default_schema: public
+    show-sql: false
+  main:
+    allow-bean-definition-overriding: true
+  data:
+    redis:
+      timeout: 2s
+
+auth:
+  jwt:
+    secret: test-only-secret-please-change-in-prod-32bytes-min-must-be-32chars
+    access-token-expires-in-seconds: 900
+    refresh-token-expires-in-seconds: 43200
+    issuer: omnikit
+  bcrypt:
+    strength: 4              # 테스트 가속 (운영 12)
+  mfa:
+    encryption-key: test-only-mfa-key-please-change
+    challenge-ttl-seconds: 60
+  webauthn:
+    rp-id: localhost
+    rp-name: Omni-Kit-Test
+    rp-origin: https://localhost
+    challenge-ttl-seconds: 300
+  lockout:
+    short-window-minutes: 5
+    short-window-max-attempts: 5
+    long-window-hours: 24
+    long-window-max-attempts: 30
+
+alert:
+  announcement:
+    rate-limit-per-minute: 60
+    idempotency-ttl-minutes: 10
+
+site:
+  bootstrap:
+    enabled: false
+
+robot:
+  free-drive:
+    auto-disable-poll-seconds: 1   # 테스트용 1초
+  simulator:
+    tick-poll-seconds: 1           # 테스트용 1초
+
+mqtt:
+  broker-url: tcp://localhost:11883   # 의도적으로 연결 불가 포트 — graceful skip 검증
+  client-id: omnikit-backend-test
+  username:
+  password:
+
+logging:
+  level:
+    root: WARN
+    com.omnikit: INFO
+    org.hibernate.SQL: WARN
+    org.testcontainers: INFO

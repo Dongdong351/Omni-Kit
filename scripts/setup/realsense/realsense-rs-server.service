@@ -1,0 +1,9 @@
+[Unit]
+Description=Deprecated Intel RealSense rs-server bridge
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo "legacy rs-server transport is disabled; use realsense-dds-adapter.service" >&2; exit 3'
+
+[Install]
+WantedBy=multi-user.target

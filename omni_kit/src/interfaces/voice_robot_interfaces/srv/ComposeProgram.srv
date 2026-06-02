@@ -1,0 +1,13 @@
+# v4 sub-job 시퀀스를 program으로 저장 — 손동완 SaveProgram (pickplace template
+# 하드코딩) 대신 임의 step composition. ssafy_기업_연계_프로젝트_기획.md SoT의
+# 6 sub-job 흐름 ("A에서 파지" / "위로 n cm" / "오른쪽 m cm" / "아래 l cm" /
+# "B 비전 보정" / "안전 release") 종합 저장 path.
+#
+# 서버 측 구현 = 손동완 영역 (ur5_ext_control). LLM tool은 mock-first —
+# srv 미연결 시 graceful False ("서버 합류 전 안내") 반환.
+string program_name
+SubjobStep[] steps
+bool overwrite
+---
+bool success
+string message

@@ -1,0 +1,118 @@
+vision_picking:
+  base_frame: base_link
+  tool_frame: tool0
+  camera_frame: camera_color_optical_frame
+  pointcloud_topic: /camera/depth/color/points
+
+  image_assist:
+    enabled: true
+    image_topic: /camera/color/image_raw
+    camera_info_topic: /camera/color/camera_info
+    max_image_age_sec: 0.5
+    hsv_masks:
+      - name: black_block
+        lower: [0, 0, 0]
+        upper: [179, 255, 80]
+    min_contour_area_px: 80.0
+    morph_kernel_px: 5
+    yaw_fusion:
+      enabled: true
+      image_yaw_weight: 0.8
+    pnp_correction:
+      enabled: true
+      center_axes: xy
+      replacement_policy: aggressive
+      iterations_count: 100
+      ransac_reprojection_error_px: 8.0
+      confidence: 0.99
+      min_inliers: 4
+
+  detector:
+    pick_pose_topic: /vision/pick_pose
+    pick_poses_topic: /vision/pick_poses
+    debug_markers_topic: /vision/pick_debug_markers
+    max_pick_pose_candidates: 10
+    selection:
+      max_tracking_distance_m: 0.06
+      lost_timeout_sec: 1.0
+    roi:
+      x_m: [0.14, 0.60]
+      y_m: [-0.26, 0.51]
+      z_m: [0.0, 0.08]
+    table_height_m: 0.0
+    table_clearance_m: 0.010
+    voxel_size_m: 0.002
+    cluster_tolerance_m: 0.035
+    min_cluster_points: 30
+    max_cluster_points: 20000
+    min_planar_confidence: 0.35
+    gripper_yaw_offset_rad: 0.0
+    yaw_estimation:
+      outlier_filter:
+        enabled: true
+        radius_m: 0.006
+        min_neighbors: 3
+      obb:
+        enabled: true
+        max_agreement_rad: 0.0872665
+    tf_timeout_sec: 0.2
+    pick_z:
+      top_offset_m: 0.010
+      top_percentile: 0.95
+      use_expected_box_top: false
+      support_heights_m: [0.0, 0.016]
+      support_snap_tolerance_m: 0.006
+    expected_box:
+      length_m: 0.06
+      width_m: 0.04
+      height_m: 0.02
+      planar_tolerance_m: 0.025
+      min_observed_long_m: 0.035
+      min_observed_short_m: 0.015
+      use_known_height_for_pose: true
+      partial_visibility:
+        enabled: false
+    temporal_filter:
+      enabled: true
+      window_sec: 8.0
+      min_detections: 3
+      max_position_jump_m: 0.03
+      hold_last_sec: 6.0
+      static_pose:
+        enabled: true
+        settle_window_sec: 6.0
+        settle_min_detections: 3
+        settle_position_tolerance_m: 0.010
+        settle_yaw_tolerance_rad: 0.17453
+        position_tolerance_m: 0.015
+        yaw_tolerance_rad: 0.17453
+        refinement:
+          enabled: true
+          position_tolerance_m: 0.003
+          yaw_tolerance_rad: 0.03491
+          ema_alpha: 0.1
+          min_ema_alpha: 0.02
+          ema_alpha_decay_rate: 0.85
+      yaw_smoothing:
+        enabled: true
+        deadband_rad: 0.05236
+        ema_alpha: 0.25
+
+  scan_pose:
+    name: PICK_READY
+    status: requires_physical_validation
+    joint_names:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_1_joint
+      - wrist_2_joint
+      - wrist_3_joint
+    joint_positions_rad:
+      - 0.0
+      - -1.5707963267948966
+      - 1.5707963267948966
+      - -1.5707963267948966
+      - -1.5707963267948966
+      - 0.0
+    note: Confirm this physical scan pose before collecting hand-eye calibration samples.

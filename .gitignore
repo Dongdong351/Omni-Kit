@@ -1,0 +1,109 @@
+# Claude Code 작업 디렉토리 전체 (settings/permissions/agents 등 개인 환경)
+.claude/
+
+# Private workspace (개인 작업 노트 — 팀에 공개하지 않음)
+private/
+/.agents/
+/.codex/
+/.obsidian/
+/AGENTS.md
+/CLAUDE.md
+/PROJECT_OVERVIEW.md
+/WORKFLOW.md
+/device-whitelist-fix.codex.md
+/session-fix.codex.md
+/board/
+
+# ROS2 build artifacts
+omni_kit/build/
+omni_kit/install/
+omni_kit/log/
+
+# Stray colcon artifacts at workspace root (when colcon is run from the wrong CWD)
+/build/
+/install/
+/log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+*.egg
+
+# colcon
+.colcon/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Editor backups
+*~
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
+._*
+
+# Gradle (root wrapper / build cache)
+/.gradle/
+
+# Android
+web/voice_client_android/.gradle/
+web/voice_client_android/build/
+web/voice_client_android/local.properties
+
+# Frontend
+web/frontend/node_modules/
+web/frontend/dist/
+web/frontend/*.tsbuildinfo
+web/frontend/*.log
+
+# Frontend (mobile)
+web/frontend-mobile/node_modules/
+web/frontend-mobile/dist/
+web/frontend-mobile/*.tsbuildinfo
+web/frontend-mobile/*.log
+
+# node_modules / 로컬 env — 위치 무관 안전망 (공개 레포 위생)
+node_modules/
+.env.local
+.env.*.local
+**/.env.local
+
+# Local DB seed data
+web/docs/spec/schema_postgres.sql/03-seed-test-data.sql
+
+# External ROS2 packages (vcs import target — under external/)
+omni_kit/src/external/*/
+!omni_kit/src/external/README.md
+
+# ignore logs / secrets
+logs
+.env
+
+CLAUDE.local.md
+
+# 개인 ssafy(jjy) e2e 산출물 — ext_control 임시 우회 디렉토리.
+# ext_control_params.yaml의 waypoints_dir / programs_dir이 docker
+# default("/workspace/...")로 복원되었지만, 호스트 실행 시 운용자가
+# config/waypoints_jjy_<N>/ 아래에 산출물을 남기는 컨벤션을 보존.
+omni_kit/src/robots/ur5/ur5_ext_control/config/waypoints_jjy_*/
+omni_kit/src/robots/ur5/ur5_ext_control/config/programs_jjy_*/
+
+# STT 지연 측정용 한국어 발화 샘플 (개인 음성, 대용량).
+# README.md 는 추적, wav 만 제외. scripts/stt_eval/samples/README.md 참조.
+scripts/stt_eval/samples/*.wav
+
+e2e-*.png
+
+# React Native image picker 임시 캡처 (개인 사진/잡파일 — 공개 부적합)
+**/rn_image_picker_lib_temp_*
+
+# T-41 vendor .deb local cache (dpkg-repack 재구성, repo binary 부풀림 회피)
+.docker/local-debs/*.deb

@@ -1,0 +1,7 @@
+string label
+bool clear_selection
+---
+bool success
+string selected_label
+geometry_msgs/PoseStamped selected_pose
+string message

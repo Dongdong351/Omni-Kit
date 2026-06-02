@@ -1,0 +1,7 @@
+float32 timeout_sec
+string mode
+---
+voice_robot_interfaces/Utterance utterance
+---
+string vad_state
+float32 audio_level

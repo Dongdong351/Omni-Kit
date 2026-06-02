@@ -1,0 +1,2 @@
+# Waypoint registry (per-robot) — schema defined in PROJECT_BRIEF §14.1.
+# Written/updated at runtime by waypoint_store_node via SaveWaypoint.srv.

@@ -1,0 +1,6 @@
+string name
+bool overwrite
+string source
+---
+bool success
+geometry_msgs/Pose saved_pose

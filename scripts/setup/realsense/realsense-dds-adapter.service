@@ -1,0 +1,18 @@
+[Unit]
+Description=Intel RealSense D415 DDS adapter bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=__REPO_ROOT__
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=__REPO_ROOT__/omni_kit/src/vision/realsense_bringup
+ExecStart=/usr/bin/python3 -m realsense_bringup.rs_dds_adapter_supervisor --config-file __CONFIG_FILE__
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

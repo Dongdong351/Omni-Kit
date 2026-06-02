@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>tm30s_control_py</name>
+  <version>0.0.0</version>
+  <description>TODO: Package description</description>
+  <maintainer email="jjy092801@naver.com">ssafy</maintainer>
+  <license>TODO: License declaration</license>
+
+  <!-- 기본 의존성 (패키지 생성 시 자동 추가) -->
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tm_msgs</depend>
+
+  <!-- trajectory_sender 노드용 의존성 (Action 클라이언트) -->
+  <depend>control_msgs</depend>
+  <depend>trajectory_msgs</depend>
+  <depend>builtin_interfaces</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

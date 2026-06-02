@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Omni-Kit Mobile Wireframe — 정지 / 작업 시작 / 알림</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-screen="login">
+
+<!-- ===== Auth Shell ===== -->
+<div class="auth-shell" id="authShell">
+
+  <!-- 로그인 -->
+  <section class="auth-card view-auth active" data-auth="login">
+    <div class="brand-mark">PX</div>
+    <h1>Omni-Kit</h1>
+    <p class="auth-sub">모바일 — 로봇 정지 · 작업 시작 · 알림</p>
+    <h2>로그인</h2>
+    <label>아이디
+      <input id="loginUsername" placeholder="manager01" autocomplete="username">
+    </label>
+    <label>비밀번호
+      <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+    </label>
+    <label>역할 (데모)
+      <select id="loginRoleSelect">
+        <option value="manager" selected>manager — 본인 그룹 관리자</option>
+        <option value="admin">admin — 사업장 관리자</option>
+        <option value="worker">worker — 일반 작업자</option>
+      </select>
+    </label>
+    <div class="auth-error" id="loginError" hidden></div>
+    <button class="primary-btn" id="loginBtn">로그인</button>
+    <div class="auth-links">
+      <button class="link" data-go-auth="email-verify">이메일 인증</button>
+      <button class="link" data-go-auth="pw-reset">비밀번호 찾기</button>
+    </div>
+    <button class="ghost-btn auth-download-btn" data-go-auth="download">⤓ 모바일 앱 다운로드</button>
+    <p class="auth-help">worker는 정지 · 작업 선택 및 시작 · 알림 확인만 사용할 수 있습니다.</p>
+  </section>
+
+  <!-- 이메일 인증 -->
+  <section class="auth-card view-auth" data-auth="email-verify">
+    <h2>이메일 인증</h2>
+    <p class="auth-sub" id="verifyEmail">user01@example.com</p>
+    <p class="auth-help">인증 메일을 확인해주세요.</p>
+    <button class="ghost-btn" id="resendVerifyBtn">인증 메일 재발송</button>
+    <p class="cooldown" id="verifyCooldown">재발송 대기: <strong>0</strong>초</p>
+    <button class="link" data-go-auth="login">← 로그인 화면</button>
+  </section>
+
+  <!-- 비밀번호 찾기 -->
+  <section class="auth-card view-auth" data-auth="pw-reset">
+    <h2>비밀번호 찾기</h2>
+    <label>이메일
+      <input id="pwEmail" placeholder="user01@example.com" autocomplete="email">
+    </label>
+    <button class="primary-btn" id="pwSendBtn">재설정 메일 발송</button>
+    <p class="cooldown" id="pwCooldown" hidden>발송 대기: <strong>0</strong>초</p>
+    <div class="auth-success" id="pwSendOk" hidden>발송 안내 메시지(계정 존재 여부 노출 안 함)</div>
+    <button class="link" data-go-auth="login">← 로그인 화면</button>
+  </section>
+
+  <!-- WS-022 권한 부여 대기 -->
+  <section class="auth-card view-auth wide" data-auth="pending-approval">
+    <div class="brand-mark">PX</div>
+    <h2>관리자 승인 대기 중</h2>
+    <p class="auth-sub">로그인은 완료되었습니다. 아래 장치 정보를 관리자가 확인 후 사이트에 추가합니다.</p>
+
+    <ol class="approval-steps">
+      <li class="done">1. 회원가입</li>
+      <li class="done">2. 장치 등록</li>
+      <li class="active">3. 관리자 승인 대기</li>
+      <li>4. 사이트 진입</li>
+    </ol>
+
+    <div class="device-info-card">
+      <h3>내 장치 정보 (관리자 화면 WS-013과 동일 표시)</h3>
+      <dl class="device-meta">
+        <dt>장치 유형</dt><dd><span class="status-pill">PHONE</span></dd>
+        <dt>장치명</dt><dd id="pendingDeviceName">iPhone 15 (홍길동)</dd>
+        <dt>OS</dt><dd id="pendingOsName">iOS 17.0</dd>
+        <dt>앱 버전</dt><dd id="pendingAppVersion">1.2.3</dd>
+        <dt>Install ID (앞 8자)</dt><dd id="pendingInstallShort"><code>mobile-a</code></dd>
+        <dt>Fingerprint Hash (앞 16자)</dt><dd id="pendingFingerprintShort"><code>sha256:8d7c0a4f</code></dd>
+        <dt>등록 시각</dt><dd id="pendingRegisteredAt">2026-04-29 09:00</dd>
+      </dl>
+    </div>
+
+    <p class="auth-help">관리자가 정보 일치 여부 확인 후 사이트에 추가합니다. 새로고침으로 상태를 다시 확인하세요.</p>
+    <button class="primary-btn" id="approvalRefreshBtn" type="button">상태 새로고침</button>
+    <button class="ghost-btn" id="approvalLogoutBtn" type="button">로그아웃</button>
+  </section>
+
+  <!-- 모바일 앱 다운로드 -->
+  <section class="auth-card view-auth wide" data-auth="download">
+    <div class="brand-mark">PX</div>
+    <h2>Omni-Kit 모바일 앱</h2>
+    <p class="auth-sub">역할별 로봇 정지 + 작업 시작 + 알림</p>
+
+    <div class="download-version">
+      <span class="status-pill">최신 버전 v1.2.3</span>
+      <small>2026-04-20 릴리스</small>
+    </div>
+
+    <div class="download-grid">
+      <button class="download-card" data-os="ios" type="button">
+        <span class="os-icon"></span>
+        <strong>iOS</strong>
+        <small>iOS 16.0 이상</small>
+        <span class="dl-meta">App Store</span>
+      </button>
+      <button class="download-card" data-os="android" type="button">
+        <span class="os-icon">🤖</span>
+        <strong>Android</strong>
+        <small>Android 10 이상</small>
+        <span class="dl-meta">Google Play</span>
+      </button>
+    </div>
+
+    <div class="download-requirements">
+      <strong>주요 권한</strong>
+      <ul>
+        <li>알림 푸시 (FCM / APNs)</li>
+        <li>네트워크 접근</li>
+        <li>생체 인증 (옵션, MFA용)</li>
+      </ul>
+    </div>
+
+    <p class="auth-help">admin/manager는 로봇 선택과 알림 발송까지 가능하고, worker는 정지 · 작업 시작 · 알림 확인만 가능합니다. 작업 편집은 데스크톱에서 수행하세요.</p>
+    <button class="link" data-go-auth="login">← 로그인 화면</button>
+  </section>
+
+</div>
+
+<!-- ===== Main App Shell ===== -->
+<div class="app-shell" id="appShell" hidden>
+
+  <header class="mobile-header">
+    <div class="brand">
+      <div class="brand-mark">PX</div>
+      <strong>Omni-Kit</strong>
+    </div>
+    <div class="mobile-account">
+      <span class="role-chip" id="accountRoleChip" hidden>admin</span>
+      <span id="accountName">user01</span>
+      <button class="logout-btn" id="logoutBtn" aria-label="로그아웃" title="로그아웃">⏻</button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- 1. 로봇 선택 (admin / manager) -->
+    <section class="robot-select-card" id="robotSelectCard" hidden>
+      <div class="robot-select-head">
+        <h2>로봇 선택</h2>
+        <span class="count-badge" id="selectedRobotCount">0대 선택</span>
+      </div>
+      <p class="robot-select-note" id="robotScopeNote">manager는 본인 그룹 로봇만 선택할 수 있습니다.</p>
+      <div class="robot-select-list" id="robotSelectList"></div>
+    </section>
+
+    <!-- 2. 정지 (worker는 할당 로봇 자동 대상) -->
+    <section class="emergency-card">
+      <div class="emergency-meta">
+        <span class="status-pill online"><span class="dot"></span><span id="onlineCount">3</span>대 가동</span>
+        <span class="status-pill offline"><span class="dot"></span><span id="offlineCount">1</span>대 오프라인</span>
+      </div>
+      <button class="emergency-btn" id="emergencyBtn" type="button">
+        <span class="emergency-icon">⛔</span>
+        <span class="emergency-label">
+          <strong id="emergencyTitle">대상 로봇 정지</strong>
+          <small id="emergencyHelp">선택한 로봇에 정지 명령 발행</small>
+        </span>
+      </button>
+      <small class="emergency-sub" id="lastEstopText">최근 E-Stop: 발행 이력 없음</small>
+    </section>
+
+    <!-- 3. 작업 선택 및 시작 -->
+    <section class="job-start-card">
+      <div class="job-start-head">
+        <div>
+          <h2>작업 선택 및 시작</h2>
+          <small id="jobStartScopeHelp">선택한 로봇에 예약된 작업을 시작합니다.</small>
+        </div>
+        <span class="count-badge" id="selectedJobBadge">작업 1개</span>
+      </div>
+      <div class="job-select-list" id="jobSelectList"></div>
+      <button class="job-start-btn" id="jobStartBtn" type="button">
+        <span class="job-start-icon">▶</span>
+        <span class="job-start-label">
+          <strong>선택 작업 시작</strong>
+          <small id="jobStartTargetText">선택 로봇 1대에 시작 명령 발행</small>
+        </span>
+      </button>
+      <button class="mic-toggle-btn" id="micToggleBtn" type="button" aria-pressed="false">
+        <span class="mic-toggle-icon" id="micToggleIcon">🔇</span>
+        <span class="mic-toggle-label">
+          <strong id="micToggleTitle">마이크 음소거</strong>
+          <small id="micToggleHint">탭하여 음성 명령 마이크를 켭니다.</small>
+        </span>
+      </button>
+      <small class="job-start-sub" id="lastJobStartText">최근 작업 시작: 발행 이력 없음</small>
+    </section>
+
+    <!-- 4. 알림 확인 -->
+    <section class="alerts-section">
+      <div class="alerts-section-head">
+        <h2>알림 확인</h2>
+        <span class="count-badge" id="alertCount">0건</span>
+      </div>
+      <div class="alert-filter" role="tablist">
+        <button class="chip-filter active" data-alert-filter="all">전체</button>
+        <button class="chip-filter" data-alert-filter="unack">미확인</button>
+        <button class="chip-filter" data-alert-filter="HIGH">긴급</button>
+        <button class="chip-filter" data-alert-filter="ANNOUNCEMENT">공지</button>
+      </div>
+      <div class="alert-list" id="alertList"></div>
+    </section>
+
+    <!-- 5. 알림 전송 (admin / manager) -->
+    <section class="broadcast-card" id="broadcastCard" hidden>
+      <div class="broadcast-head">
+        <span class="broadcast-eyebrow" id="broadcastScopeLabel">📢 관리자</span>
+        <h2>알림 전송</h2>
+        <small id="broadcastScopeHelp">admin은 사이트 전체, manager는 본인 그룹에만 발송합니다</small>
+      </div>
+      <button class="broadcast-open-btn" id="broadcastOpenBtn" type="button">
+        <span class="broadcast-open-icon">✉</span>
+        <span class="broadcast-open-label">
+          <strong>새 알림 작성</strong>
+          <small id="broadcastOpenHelp">제목 + 본문 → 권한 범위 내 대상</small>
+        </span>
+      </button>
+      <small class="broadcast-sub" id="broadcastLastSent">최근 알림: 아직 없음</small>
+    </section>
+
+  </main>
+
+</div>
+
+<!-- 알림 작성 모달 (admin / manager) -->
+<div class="broadcast-modal" id="broadcastModal" hidden>
+  <div class="broadcast-dialog" role="dialog" aria-modal="true" aria-labelledby="broadcastModalTitle">
+    <header class="broadcast-dialog-head">
+      <h3 id="broadcastModalTitle">새 알림 보내기</h3>
+      <button class="broadcast-close-btn" id="broadcastCloseBtn" aria-label="닫기">×</button>
+    </header>
+    <div class="broadcast-dialog-body">
+      <label>대상
+        <select id="broadcastTargetSelect">
+          <option value="GROUP">내 그룹 직원</option>
+          <option value="ALL">전체 직원 (사업장 단위)</option>
+          <option value="user01">user01 (홍길동)</option>
+          <option value="user02">user02 (이영희)</option>
+          <option value="user03">user03 (현장 작업자)</option>
+        </select>
+      </label>
+      <label>제목 *
+        <input id="broadcastTitle" placeholder="예: 오늘 17:00 회식 안내" maxlength="100">
+      </label>
+      <label>내용 *
+        <textarea id="broadcastContent" rows="4" placeholder="간단한 안내 메시지를 입력하세요" maxlength="500"></textarea>
+      </label>
+      <label>심각도
+        <select id="broadcastSeverity">
+          <option value="LOW" selected>LOW — 일반 안내</option>
+          <option value="MEDIUM">MEDIUM — 주의 안내</option>
+          <option value="HIGH">HIGH — 긴급 공지</option>
+        </select>
+      </label>
+      <div class="broadcast-error" id="broadcastError" hidden></div>
+    </div>
+    <footer class="broadcast-dialog-foot">
+      <button class="ghost-btn" id="broadcastCancelBtn" type="button">취소</button>
+      <button class="primary-btn" id="broadcastSendBtn" type="button">보내기</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./app.js"></script>
+</body>
+</html>

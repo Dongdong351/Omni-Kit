@@ -1,0 +1,14 @@
+# joint 6개(deg)를 입력받아 robot 안 움직이고 cartesian 계산 → yaml 저장.
+# MoveIt /compute_fk로 가상 FK. tool0 pose(base_link frame)에 TCP offset 적용해 TCP pose 도출.
+# 기존 SaveWaypoint yaml schema 호환 — position_mm, orientation_rpy_deg, saved_joints_deg 모두 채움.
+# 이후 MoveToWaypoint(name) / RunProgram의 home_waypoint로 그대로 사용 가능.
+#
+# joint 순서 (UR ROS 표준):
+#   J1=shoulder_pan, J2=shoulder_lift, J3=elbow, J4=wrist_1, J5=wrist_2, J6=wrist_3
+string name
+float64[6] joints_deg
+bool overwrite
+---
+bool success
+geometry_msgs/Pose saved_pose
+string message

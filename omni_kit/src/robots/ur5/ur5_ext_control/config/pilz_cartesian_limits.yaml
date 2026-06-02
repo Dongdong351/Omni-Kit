@@ -1,0 +1,8 @@
+# Pilz LIN/CIRC 모션의 카르테시안 한계.
+# move_group에 robot_description_planning.cartesian_limits로 들어감.
+
+cartesian_limits:
+  max_trans_vel: 0.5      # m/s
+  max_trans_acc: 1.0      # m/s^2
+  max_trans_dec: -1.0     # m/s^2
+  max_rot_vel: 1.57       # rad/s

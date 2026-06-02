@@ -1,0 +1,28 @@
+# Owner: jjy (정지용 — project lead, voice 트랙)
+# Last updated: 2026-05-04
+physical_link: direct_ethernet
+robot_controller:
+  ip: 192.168.1.11
+  subnet_mask: 255.255.255.0
+  default_gateway: 0.0.0.0
+  preferred_dns_server: 192.168.1.1
+  alternative_dns_server: 0.0.0.0
+gripper:
+  compute_box_ip: 192.168.1.1   # OnRobot Compute Box (Modbus TCP)
+# Dobot CR5V (Phase 4 신규 트랙) — Session 13 진입 시점 IP 변경 통과 후
+# 주석 해제 path
+# 컨트롤러 두 IP 동시 hosting:
+#   - 192.168.201.1 = WiFi AP 게이트웨이 (DHCP)
+#   - 192.168.5.1   = LAN1 control IP (V4 SDK default)
+# 변경 후 IP: 192.168.1.12 (UR5 .11 옆, lab segment 통합 정합)
+# 펌웨어 V4.5.3.0 검증 통과 — V4 SDK ROS2 호환 (V4.4.0+ 요구 정합)
+# DobotStudio Pro 4.6 사용 (4.5 비호환 — DT-09 정합)
+# dobot:
+#   ip: 192.168.1.12              # 미검증 — DobotStudio Pro 변경 통과 후 주석 해제
+#   default_ip: 192.168.5.1
+#   dashboard_port: 29999
+#   motion_port: 30003
+#   feedback_port: 30004
+pc:
+  ethernet_interface: enxb0386cf7f847
+  ip_cidr: 192.168.1.101/24

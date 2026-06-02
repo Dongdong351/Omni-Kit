@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280, initial-scale=1, worker-scalable=yes">
+  <title>Omni-Kit Tablet Wireframe — 태블릿 (1280×800)</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-screen="login">
+
+<!-- ===== Auth Shell (WS-001 / WS-010 / WS-011) ===== -->
+<div class="auth-shell" id="authShell">
+
+  <!-- WS-001 로그인 -->
+  <section class="auth-card view-auth active" data-auth="login">
+    <div class="brand-mark">PX</div>
+    <h1>Omni-Kit</h1>
+    <p class="auth-sub">로컬 STT 기반 협동로봇 제어 플랫폼</p>
+    <h2>로그인</h2>
+    <label>아이디
+      <input id="loginUsername" placeholder="user01" autocomplete="username">
+    </label>
+    <label>비밀번호
+      <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+    </label>
+    <label>역할 (데모)
+      <select id="loginRoleSelect">
+        <option value="admin" selected>admin — 사업장 관리자 (기본)</option>
+        <option value="manager">manager — 그룹 관리자</option>
+        <option value="worker">worker — 일반 작업자</option>
+      </select>
+    </label>
+    <div class="auth-error" id="loginError" hidden></div>
+    <button class="primary-btn" id="loginBtn">로그인</button>
+    <div class="auth-links">
+      <button class="link" data-go-auth="email-verify">이메일 인증 메일 재발송</button>
+      <button class="link" data-go-auth="pw-reset">비밀번호 찾기</button>
+    </div>
+    <button class="ghost-btn auth-download-btn" data-go-auth="download">⤓ Omni-Kit 데스크톱 앱 다운로드</button>
+    <p class="auth-help">데모: 아이디/비번 비워둬도 로그인 가능. 로그인 후 사이드바에서 역할 변경도 가능.</p>
+  </section>
+
+  <!-- WS-010 이메일 인증 -->
+  <section class="auth-card view-auth" data-auth="email-verify">
+    <h2>이메일 인증</h2>
+    <p class="auth-sub" id="verifyEmail">user01@example.com</p>
+    <p>인증 메일을 확인해주세요.</p>
+    <button class="ghost-btn" id="resendVerifyBtn">인증 메일 재발송</button>
+    <p class="cooldown" id="verifyCooldown">재발송 대기: <strong>0</strong>초</p>
+    <div class="auth-error" id="verifyResult" hidden></div>
+    <button class="link" data-go-auth="login">로그인 화면으로 이동</button>
+  </section>
+
+  <!-- WS-011 비밀번호 찾기 -->
+  <section class="auth-card view-auth" data-auth="pw-reset">
+    <h2>비밀번호 찾기</h2>
+    <label>이메일
+      <input id="pwEmail" placeholder="user01@example.com" autocomplete="email">
+    </label>
+    <button class="primary-btn" id="pwSendBtn">재설정 메일 발송</button>
+    <p class="cooldown" id="pwCooldown" hidden>발송 대기: <strong>0</strong>초</p>
+    <div class="auth-success" id="pwSendOk" hidden>발송 안내 메시지(계정 존재 여부 노출 안 함)</div>
+
+    <hr>
+    <h3>새 비밀번호 설정</h3>
+    <label>새 비밀번호
+      <input id="pwNew" type="password" autocomplete="new-password">
+    </label>
+    <label>비밀번호 확인
+      <input id="pwConfirm" type="password" autocomplete="new-password">
+    </label>
+    <div class="auth-error" id="pwMismatch" hidden>비밀번호가 일치하지 않습니다.</div>
+    <button class="primary-btn" id="pwChangeBtn" disabled>비밀번호 변경</button>
+    <button class="link" data-go-auth="login">로그인 화면으로 이동</button>
+  </section>
+
+  <!-- WS-022 권한 부여 대기 (로그인 후 사이트 멤버십 없는 사용자) -->
+  <section class="auth-card view-auth wide" data-auth="pending-approval">
+    <div class="brand-mark">PX</div>
+    <h2>관리자 승인 대기 중</h2>
+    <p class="auth-sub">로그인은 완료되었습니다. 아래 장치 정보를 관리자가 확인 후 사이트에 추가합니다.</p>
+
+    <ol class="approval-steps">
+      <li class="done">1. 회원가입</li>
+      <li class="done">2. 장치 등록 (CLIENT-001)</li>
+      <li class="active">3. 관리자 승인 대기</li>
+      <li>4. 사이트 진입</li>
+    </ol>
+
+    <div class="device-info-card">
+      <h3>내 장치 정보 (관리자 화면 WS-013과 동일 — 크로스체크용)</h3>
+      <dl class="device-meta">
+        <dt>장치 유형</dt><dd><span class="status-pill">TABLET</span></dd>
+        <dt>장치명</dt><dd id="pendingDeviceName">iPad Pro (현장)</dd>
+        <dt>OS</dt><dd id="pendingOsName">iPadOS 17.0</dd>
+        <dt>앱 버전</dt><dd id="pendingAppVersion">0.1.0</dd>
+        <dt>Install ID (앞 8자)</dt><dd id="pendingInstallShort"><code>tablet-0</code></dd>
+        <dt>Fingerprint Hash (앞 16자)</dt><dd id="pendingFingerprintShort"><code>sha256:8d7c0a4f</code></dd>
+        <dt>등록 시각</dt><dd id="pendingRegisteredAt">2026-04-29 09:00</dd>
+      </dl>
+    </div>
+
+    <p class="auth-help">관리자가 위 정보를 사이트 관리 화면에서 동일하게 확인 후 사이트에 추가합니다. 추가되면 다음 로그인부터 정상 진입합니다.</p>
+    <button class="primary-btn" data-go-auth="login" type="button">상태 새로고침 / 다시 로그인</button>
+    <button class="link" data-go-auth="login">로그아웃</button>
+  </section>
+
+  <!-- WS-015 앱 다운로드 (비로그인 접근 가능) -->
+  <section class="auth-card view-auth wide" data-auth="download">
+    <div class="brand-mark">PX</div>
+    <h2>Omni-Kit 데스크톱 앱 다운로드</h2>
+    <p class="auth-sub">로컬 STT + 다중 로봇 제어를 위한 Tauri 기반 데스크톱 앱</p>
+
+    <div class="download-version">
+      <span class="status-pill">최신 버전 v1.2.3</span>
+      <small>2026-04-20 릴리스</small>
+    </div>
+
+    <div class="download-grid">
+      <button class="download-card" data-os="win" type="button">
+        <span class="os-icon">⊞</span>
+        <strong>Windows</strong>
+        <small>Windows 10 이상 · 64bit</small>
+        <span class="dl-meta">OmniKit-1.2.3-x64.exe · 92 MB</span>
+      </button>
+      <button class="download-card" data-os="mac" type="button">
+        <span class="os-icon">⌘</span>
+        <strong>macOS</strong>
+        <small>macOS 12 Monterey 이상</small>
+        <span class="dl-meta">OmniKit-1.2.3.dmg · 88 MB</span>
+      </button>
+      <button class="download-card" data-os="linux" type="button">
+        <span class="os-icon">🐧</span>
+        <strong>Linux</strong>
+        <small>Ubuntu 22.04+ / Debian 12+</small>
+        <span class="dl-meta">OmniKit-1.2.3.deb · 86 MB</span>
+      </button>
+    </div>
+
+    <div class="download-requirements">
+      <strong>시스템 요구사항</strong>
+      <ul>
+        <li>RAM 8GB 이상 권장 (whisper.cpp STT 모델 로딩)</li>
+        <li>여유 디스크 공간 2GB 이상</li>
+        <li>USB / 시리얼 연결 권한 (로봇·그리퍼 어댑터)</li>
+        <li>마이크 입력 권한 (로컬 음성 명령)</li>
+        <li>인터넷 연결 (인증·동기화 시점에만 필요)</li>
+      </ul>
+    </div>
+
+    <p class="auth-help">설치 후 본 페이지에서 발급받은 계정으로 로그인하세요. 등록되지 않은 장치는 admin 승인이 필요합니다.</p>
+    <button class="link" data-go-auth="login">← 로그인 화면으로 이동</button>
+  </section>
+
+</div>
+
+<!-- ===== Main App Shell ===== -->
+<div class="app-shell" id="appShell" hidden>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PX</div>
+      <div>
+        <strong>Omni-Kit</strong>
+        <span>Multi-Robot Workcell</span>
+      </div>
+    </div>
+
+    <section class="account-card" aria-label="현재 로그인 계정">
+      <span class="eyebrow">signed in</span>
+      <div class="account-row">
+        <div class="avatar" id="accountAvatar">U1</div>
+        <div>
+          <strong id="accountName">user01</strong>
+          <small id="accountRole">worker</small>
+        </div>
+      </div>
+      <label class="role-switch">역할 전환 (데모)
+        <select id="roleSelect">
+          <option value="manager">manager (그룹 관리자)</option>
+          <option value="worker">worker (일반)</option>
+          <option value="admin">admin (사업장 관리자)</option>
+        </select>
+      </label>
+      <p class="account-note">한 계정으로 여러 로봇을 동시에 모니터링·조작합니다.</p>
+    </section>
+
+    <nav class="nav" aria-label="Primary">
+      <button class="nav-item active" data-view="dashboard"  data-role="worker manager admin"><span class="ico">●</span><span>대시보드 <small>WS-002</small></span></button>
+      <button class="nav-item"        data-view="control"    data-role="worker manager admin"><span class="ico">▶</span><span>실시간 제어 <small>WS-003</small></span></button>
+      <button class="nav-item"        data-view="job-edit"   data-role="worker manager admin"><span class="ico">▦</span><span>작업 저장/편집 <small>WS-004</small></span></button>
+      <button class="nav-item"        data-view="job-run"    data-role="worker manager admin"><span class="ico">⏵</span><span>작업 실행 <small>WS-005</small></span></button>
+      <button class="nav-item"        data-view="history"    data-role="worker manager admin"><span class="ico">◷</span><span>작업 이력 <small>WS-006</small></span></button>
+      <button class="nav-item"        data-view="alerts"     data-role="worker manager admin"><span class="ico">⚠</span><span>알림/이벤트 <small>WS-007</small></span></button>
+      <button class="nav-item"        data-view="profile"    data-role="worker manager admin"><span class="ico">○</span><span>회원정보 <small>WS-012</small></span></button>
+      <button class="nav-item"        data-view="worker-tasks" data-role="worker manager admin"><span class="ico">☑</span><span>작업자 To-do <small>WS-021</small></span></button>
+      <button class="nav-item"        data-view="agent"      data-role="worker manager admin"><span class="ico">✧</span><span>AI Agent <small>WS-020</small></span></button>
+
+      <div class="nav-divider" data-role="admin">관리자</div>
+      <button class="nav-item"        data-view="monitoring" data-role="admin"><span class="ico">◇</span><span>운영 모니터링 <small>WS-008</small></span></button>
+      <button class="nav-item"        data-view="site-mgmt"  data-role="admin"><span class="ico">⌂</span><span>사업장 관리 <small>WS-016</small></span></button>
+      <button class="nav-item"        data-view="tool-io"    data-role="admin"><span class="ico">⚙</span><span>Tool · I/O 설정 <small>WS-019</small></span></button>
+      <button class="nav-item"        data-view="devices"    data-role="admin"><span class="ico">▤</span><span>데스크톱 장치 관리 <small>WS-013</small></span></button>
+      <button class="nav-item"        data-view="mfa"        data-role="admin"><span class="ico">⚿</span><span>관리자 MFA <small>WS-014</small></span></button>
+      <button class="nav-item"        data-view="sessions"   data-role="admin"><span class="ico">⌖</span><span>세션 관리 <small>WS-009</small></span></button>
+    </nav>
+
+    <button class="logout-btn" id="logoutBtn">로그아웃 →</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-spacer" aria-hidden="true"></div>
+      <div class="topbar-center" aria-label="현재 화면">
+        <span class="topbar-center-icon" aria-hidden="true">📋</span>
+        <span class="topbar-center-meta">
+          <span class="eyebrow" id="pageEyebrow">WS-002</span>
+          <h1 id="pageTitle">메인 대시보드</h1>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select class="robot-focus" id="focusRobotSelect" aria-label="포커스 로봇 선택"></select>
+        <button class="ghost-btn" id="voiceBtn">🎙 음성</button>
+        <button class="primary-btn" id="emergencyBtn">⛔ E-Stop</button>
+      </div>
+    </header>
+
+    <!-- Sticky Fleet Bar (한 계정 → 다중 로봇) -->
+    <section class="fleet-bar" aria-label="My Robots" id="fleetBarSection">
+      <div class="fleet-bar-head">
+        <span class="eyebrow">my robots — 한 계정에 등록된 로봇</span>
+        <div class="fleet-bar-actions">
+          <button class="ghost-btn small" id="selectAllOnlineBtn">온라인 전체 선택</button>
+          <button class="ghost-btn small" id="clearSelectionBtn">선택 해제</button>
+        </div>
+      </div>
+      <div class="fleet-strip" id="fleetStrip"></div>
+    </section>
+
+    <!-- ============ WS-002 메인 대시보드 ============ -->
+    <section class="view active" id="dashboard">
+      <div class="metric-grid">
+        <article class="metric-card robot">
+          <span>전체 로봇 상태</span>
+          <strong id="metricFleet">4 devices</strong>
+          <small id="metricFleetSub">3 online · 1 offline</small>
+        </article>
+        <article class="metric-card">
+          <span>선택 로봇 그리퍼</span>
+          <strong id="metricGripper">OPEN 34mm</strong>
+          <small>force 42% / DO0</small>
+        </article>
+        <article class="metric-card">
+          <span>현재 작업</span>
+          <strong id="activeJobName">Box Palletizing</strong>
+          <small>v3.2 / 8 steps</small>
+        </article>
+        <article class="metric-card">
+          <span>MQTT 상태</span>
+          <strong id="metricMqtt">CONNECTED</strong>
+          <small>broker / TLS</small>
+        </article>
+        <article class="metric-card warning">
+          <span>최근 알림</span>
+          <strong id="metricAlerts">2 warnings</strong>
+          <small>maintenance due in 14h</small>
+        </article>
+      </div>
+
+      <article class="panel fleet-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">multi robot</span>
+            <h2>로봇 fleet — 체크박스로 일괄 명령 대상 선택</h2>
+          </div>
+          <div class="button-row">
+            <button class="ghost-btn small" data-batch="home">일괄 홈</button>
+            <button class="ghost-btn small" data-batch="run">선택 실행</button>
+            <button class="primary-btn small" data-batch="stop">일괄 중단</button>
+          </div>
+        </div>
+        <div class="fleet-list" id="fleetList"></div>
+      </article>
+
+      <div class="dashboard-grid">
+        <article class="panel preview-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">3D preview</span>
+              <h2 id="dashFocusTitle">workcell overview</h2>
+            </div>
+            <button class="chip" data-view-link="control">실시간 제어 →</button>
+          </div>
+          <div class="robot-stage">
+            <div class="grid-floor"></div>
+            <div class="robot-base"></div>
+            <div class="robot-arm arm-a"></div>
+            <div class="robot-arm arm-b"></div>
+            <div class="robot-tool"></div>
+            <div class="box box-a"></div>
+            <div class="box box-b"></div>
+            <div class="path-line"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">최근 알림 요약</span>
+              <h2>Recent alerts</h2>
+            </div>
+            <button class="chip" data-view-link="alerts">알림 전체 →</button>
+          </div>
+          <div class="data-list" id="dashAlertList"></div>
+          <div class="quick-actions">
+            <button class="control-btn" data-view-link="job-run">▶ 저장 작업 실행</button>
+            <button class="control-btn" data-view-link="history">◷ 이력 조회</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-003 실시간 제어 ============ -->
+    <section class="view" id="control">
+      <div class="control-grid">
+        <article class="panel robot-rail-panel">
+          <span class="eyebrow">robot rail</span>
+          <h2>포커스 로봇</h2>
+          <div class="rail-list" id="controlRobotRail"></div>
+        </article>
+
+        <article class="panel preview-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">3D viewer / TCP / J1~J6</span>
+              <h2 id="focusRobotTitle">UR5e Workcell</h2>
+            </div>
+            <span class="status-pill" id="focusModeBadge">REAL</span>
+          </div>
+          <div class="robot-stage">
+            <div class="grid-floor"></div>
+            <div class="robot-base"></div>
+            <div class="robot-arm arm-a"></div>
+            <div class="robot-arm arm-b"></div>
+            <div class="robot-tool"></div>
+            <div class="box box-a"></div>
+            <div class="box box-b"></div>
+            <div class="path-line"></div>
+          </div>
+          <div class="joint-grid" id="jointGrid"></div>
+        </article>
+
+        <article class="panel status-panel">
+          <span class="eyebrow">status</span>
+          <h2>현재 상태</h2>
+          <div class="status-list" id="focusStatusList"></div>
+          <span class="agent-badge" id="agentBadge">로컬 에이전트 READY · STT READY</span>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">단일 로봇 제어 (포커스 로봇만)</span>
+          <h2>Manual control</h2>
+          <div class="jog-pad">
+            <button class="control-btn" data-jog="X+">X+</button>
+            <button class="control-btn" data-jog="Y+">Y+</button>
+            <button class="control-btn" data-jog="Z+">Z+</button>
+            <button class="control-btn" data-jog="X-">X-</button>
+            <button class="control-btn" data-jog="Y-">Y-</button>
+            <button class="control-btn" data-jog="Z-">Z-</button>
+          </div>
+          <div class="control-stack">
+            <button class="control-btn" data-action="start">▶ 시작</button>
+            <button class="control-btn" data-action="stop">■ 정지</button>
+            <button class="control-btn" data-action="home">⌂ 초기 위치</button>
+            <button class="control-btn" data-action="open">◌ 그리퍼 열기</button>
+            <button class="control-btn" data-action="close">●  그리퍼 닫기</button>
+            <button class="control-btn" data-action="stt">🎙 음성 명령</button>
+          </div>
+        </article>
+
+        <article class="panel batch-panel">
+          <span class="eyebrow">선택 로봇 일괄 제어 (서버 검증 가능 명령만)</span>
+          <h2>Batch control</h2>
+          <p class="panel-note">방향 이동·조그·미세 자세 조정은 포커스 로봇 1대만. 일괄은 홈/실행/중단/E-Stop만 허용.</p>
+          <div class="batch-summary" id="batchSummary"></div>
+          <div class="button-row">
+            <button class="ghost-btn" data-batch="home">일괄 홈</button>
+            <button class="ghost-btn" data-batch="run">작업 실행</button>
+            <button class="primary-btn" data-batch="stop">일괄 중단</button>
+          </div>
+        </article>
+
+        <!-- Free Drive (수동 가이드) — ROBOT-015~017 -->
+        <article class="panel free-drive-panel" data-role="worker manager admin">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">free drive — 수동 가이드</span>
+              <h2>로봇팔 직접 이동</h2>
+            </div>
+            <span class="status-pill" id="freeDriveBadge">OFF</span>
+          </div>
+          <p class="panel-note">평소엔 모터 락. Free Drive 활성화 시 사람이 손으로 직접 자세를 조정할 수 있습니다 (E-Stop/실행 중/안전 한계 위반 시 ROBOT_010 거부).</p>
+          <div class="free-drive-meta" id="freeDriveMeta">
+            <span class="status-pill offline"><span class="dot"></span>비활성</span>
+          </div>
+          <label class="free-drive-timeout">자동 해제 시간 (초)
+            <input id="freeDriveTimeoutInput" type="number" value="120" min="30" max="600" step="10">
+          </label>
+          <div class="button-row">
+            <button class="primary-btn" id="freeDriveEnableBtn">🔓 Free Drive 활성</button>
+            <button class="ghost-btn" id="freeDriveDisableBtn" disabled>🔒 비활성</button>
+          </div>
+          <small class="panel-note" id="freeDriveLastInfo">최근 활성: 이력 없음</small>
+        </article>
+
+        <!-- 프리셋 위치 빠른 복귀 — PRESET-001~007 -->
+        <article class="panel preset-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">preset positions</span>
+              <h2>프리셋 위치 빠른 복귀</h2>
+            </div>
+            <button class="ghost-btn small" id="addPresetBtn">+ 새 프리셋</button>
+          </div>
+          <p class="panel-note">로봇별 저장 위치. 호출 직전 안전 한계 검증 후 MQTT 모션 명령. <strong>홈</strong> 위치는 로봇당 1개.</p>
+          <div class="preset-list" id="presetList"></div>
+        </article>
+
+        <!-- 음성 명령 (STT) — PTT / 상시 청취 -->
+        <article class="panel voice-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">voice / stt (whisper.cpp)</span>
+              <h2>음성 명령</h2>
+            </div>
+            <label class="voice-mode-label">모드
+              <select id="voiceModeSelect">
+                <option value="PTT" selected>PTT — 입력 시작/종료 (1차 MVP)</option>
+                <option value="ALWAYS">상시 청취 — 음소거 ON/OFF (추후)</option>
+              </select>
+            </label>
+          </div>
+          <p class="panel-note">로컬 STT로 처리하고 음성 원본은 보존하지 않습니다. 인식 텍스트만 `voiceCommandLogs`에 기록 → 매핑된 명령으로 분기 (E-Stop / 정지 / 작업 실행 / 그리퍼 / 프리셋).</p>
+
+          <div class="voice-status" id="voiceStatusDisplay">
+            <span class="voice-icon" id="voiceIcon">🎙</span>
+            <div class="voice-status-meta">
+              <strong id="voiceStatusText">대기 중</strong>
+              <small id="voiceLastText">최근 인식 결과가 여기에 표시됩니다</small>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="primary-btn" id="voiceTriggerBtn">🎙 입력 시작</button>
+            <button class="ghost-btn" id="voiceSimulateBtn">테스트 발화 시뮬레이션</button>
+          </div>
+        </article>
+
+        <!-- 안전 가동 범위 — SAFETY-001~007 -->
+        <article class="panel safety-panel" data-role="worker manager admin">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">safety limits</span>
+              <h2>안전 가동 범위</h2>
+            </div>
+            <button class="ghost-btn small" id="addSafetyLimitBtn" data-role="admin">+ 한계 추가</button>
+          </div>
+          <p class="panel-note">박스/실린더/평면 워크스페이스, 조인트·TCP 속도/힘 한계. 모델 최대값 초과 등록은 SAFETY_002로 거부.</p>
+          <div class="safety-list" id="safetyList"></div>
+          <div class="safety-viz">
+            <small class="eyebrow small">현재 활성 한계</small>
+            <div class="safety-3d-placeholder">
+              <span class="dot"></span>
+              <small id="safetyVizSummary">활성 한계 0건</small>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-004 작업 저장/편집 ============ -->
+    <section class="view" id="job-edit">
+
+      <article class="panel job-list-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow" id="jobListEyebrow">내 작업 목록</span>
+            <h2 id="jobListTitle">저장된 작업</h2>
+          </div>
+          <div class="job-list-tools">
+            <label class="job-owner-filter" id="jobOwnerFilterWrap" hidden>사용자
+              <select id="jobOwnerFilter"></select>
+            </label>
+            <span class="job-list-count" id="jobListCount">0건</span>
+            <button class="ghost-btn small" id="newJobBtn">+ 새 작업</button>
+          </div>
+        </div>
+        <p class="panel-note" id="jobListNote">worker는 본인 작업만, admin은 사용자별 전체 작업을 조회·삭제할 수 있습니다.</p>
+        <div class="job-edit-list" id="jobEditList"></div>
+      </article>
+
+      <div class="job-edit-grid">
+        <article class="panel">
+          <span class="eyebrow">작업 정보</span>
+          <h2>작업 저장 / 편집</h2>
+          <label>작업명 *<input id="jobName" placeholder="포장 시나리오 A"></label>
+          <label>설명<textarea id="jobDesc" rows="2" placeholder="기본 포장 작업"></textarea></label>
+          <div class="job-action-row">
+            <button class="primary-btn" id="jobSaveBtn">저장</button>
+            <button class="ghost-btn" id="jobUpdateBtn">수정</button>
+            <button class="ghost-btn danger" id="jobDeleteBtn">삭제</button>
+          </div>
+          <div class="auth-error" id="jobValidationError" hidden></div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">작업 단계 (Pick / Move / Place / Home)</span>
+          <h2>좌표 + 6축 각도</h2>
+          <div class="step-list" id="jobStepList"></div>
+          <button class="ghost-btn small" id="addStepBtn">+ 단계 추가</button>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">선택 단계 좌표</span>
+          <h2 id="selectedStepTitle">단계 1 — PICK</h2>
+          <div class="coord-grid">
+            <label>X<input type="number" data-coord="posX" step="0.1"></label>
+            <label>Y<input type="number" data-coord="posY" step="0.1"></label>
+            <label>Z<input type="number" data-coord="posZ" step="0.1"></label>
+            <label>RX<input type="number" data-coord="rotX" step="0.1"></label>
+            <label>RY<input type="number" data-coord="rotY" step="0.1"></label>
+            <label>RZ<input type="number" data-coord="rotZ" step="0.1"></label>
+          </div>
+          <p class="panel-note">사용자는 좌표 또는 6축 각도 한쪽만 입력 → 서버가 IK/FK로 둘 다 NOT NULL로 저장.</p>
+          <div class="joint-grid edit" id="jobJointGrid"></div>
+          <label>그리퍼 동작
+            <select data-coord="gripAction">
+              <option>NONE</option><option>OPEN</option><option>CLOSE</option><option>HOLD</option>
+            </select>
+          </label>
+          <button class="primary-btn small step-save-btn" id="saveStepBtn">선택 단계 저장</button>
+        </article>
+
+        <!-- Job Versions — jobVersions -->
+        <article class="panel job-versions-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">job versions</span>
+              <h2>버전 이력</h2>
+            </div>
+            <button class="ghost-btn small" id="addVersionBtn">+ 버전 저장</button>
+          </div>
+          <p class="panel-note">스냅샷 생성/복구. 작업 수정 전 안전 가시성 확보.</p>
+          <div class="version-list" id="versionList"></div>
+        </article>
+
+        <!-- Job Templates — jobTemplates -->
+        <article class="panel job-templates-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">templates</span>
+              <h2>작업 템플릿</h2>
+            </div>
+            <button class="ghost-btn small" id="useTemplateBtn">템플릿으로 새 작업</button>
+          </div>
+          <p class="panel-note">CNC Lathe / Pick&Place / Grid 등 사전 정의 템플릿. 파라미터 입력 후 작업 자동 생성.</p>
+          <div class="template-list" id="templateList"></div>
+        </article>
+
+        <!-- Operator 입력 정의 — jobOperatorInputs -->
+        <article class="panel operator-inputs-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">operator inputs</span>
+              <h2>실행 시 입력 항목</h2>
+            </div>
+            <button class="ghost-btn small" id="addOperatorInputBtn">+ 입력 추가</button>
+          </div>
+          <p class="panel-note">worker가 작업 실행 시작 전 입력해야 하는 값(반복 수, 옵션 등)을 정의합니다.</p>
+          <div class="operator-input-list" id="operatorInputList"></div>
+        </article>
+
+        <!-- Job Modules / Functions — jobModules + jobFunctions + jobFlowNodes -->
+        <article class="panel job-modules-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">modules &amp; flow</span>
+              <h2>모듈 / 함수 / 플로우</h2>
+            </div>
+            <button class="ghost-btn small" id="addModuleBtn">+ 모듈</button>
+          </div>
+          <p class="panel-note">조건/반복/Grid 반복을 위한 블록 편집 모듈·함수와 노드 그래프.</p>
+          <div class="module-tree" id="moduleTree"></div>
+          <div class="flow-canvas-placeholder" id="flowCanvas">
+            <small>Flow 노드/엣지 캔버스 (jobFlowNodes / jobFlowEdges)</small>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-005 작업 실행 ============ -->
+    <section class="view" id="job-run">
+      <div class="job-run-grid">
+        <article class="panel">
+          <span class="eyebrow">작업 목록</span>
+          <h2>저장 작업 선택</h2>
+          <div class="job-list" id="jobRunList"></div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">작업 상세</span>
+          <h2 id="runJobTitle">Box Palletizing</h2>
+          <p class="panel-note">Pick/Move/Place 단계 8개 · v3.2</p>
+          <label>반복 횟수
+            <input id="repeatInput" type="number" value="3" min="1">
+          </label>
+          <!-- Operator 입력 폼 — executionOperatorValues -->
+          <div class="run-operator-section" id="runOperatorSection">
+            <span class="eyebrow small">작업자 입력 (jobOperatorInputs)</span>
+            <div class="run-operator-form" id="runOperatorForm"></div>
+          </div>
+          <div>
+            <span class="eyebrow small">실행 대상 로봇</span>
+            <div class="run-targets" id="runTargetsList"></div>
+          </div>
+          <div class="button-row">
+            <button class="primary-btn" id="runBtn">▶ 실행</button>
+            <button class="ghost-btn" id="stopBtn">■ 중단</button>
+          </div>
+          <div class="auth-error" id="runError" hidden></div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">로봇별 진행 상태</span>
+          <h2 id="runState">Idle</h2>
+          <div class="progress-track"><div id="progressBar"></div></div>
+          <div class="run-fleet-status" id="runFleetStatus"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-006 작업 이력 (worker, admin) ============ -->
+    <section class="view" id="history" data-role="worker manager admin">
+      <div class="role-banner">접근 권한: <strong>worker / manager / admin</strong></div>
+      <article class="panel">
+        <span class="eyebrow">조회 필터</span>
+        <h2>작업 이력</h2>
+        <div class="filter-row">
+          <label>기간
+            <select id="histPeriod">
+              <option>오늘</option><option>최근 7일</option><option>최근 30일</option><option>전체</option>
+            </select>
+          </label>
+          <label>상태
+            <select id="histStatus">
+              <option value="">전체</option>
+              <option>SUCCESS</option><option>FAILED</option><option>STOPPED</option><option>RUNNING</option>
+            </select>
+          </label>
+          <label>작업명 검색
+            <input id="histSearch" placeholder="작업명...">
+          </label>
+        </div>
+      </article>
+
+      <div class="history-grid">
+        <article class="panel">
+          <span class="eyebrow">이력 목록</span>
+          <h2>실행 기록</h2>
+          <table class="history-table">
+            <thead>
+              <tr><th>시작</th><th>로봇</th><th>작업</th><th>상태</th><th>소요</th></tr>
+            </thead>
+            <tbody id="historyRows"></tbody>
+          </table>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">상세 로그</span>
+          <h2 id="historyDetailTitle">선택된 실행 없음</h2>
+          <ol class="step-detail" id="historyStepDetail"></ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-007 알림/이벤트 ============ -->
+    <section class="view" id="alerts">
+      <article class="panel">
+        <span class="eyebrow">필터</span>
+        <h2>알림 / 이벤트</h2>
+        <div class="filter-row">
+          <label>심각도
+            <select id="alertSeverity">
+              <option value="">전체</option>
+              <option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+            </select>
+          </label>
+          <label>유형
+            <select id="alertType">
+              <option value="">전체</option>
+              <option>ERROR</option><option>WARNING</option><option>MAINTENANCE</option>
+            </select>
+          </label>
+          <label>확인 여부
+            <select id="alertAck">
+              <option value="">전체</option>
+              <option value="false">미확인만</option><option value="true">확인 완료</option>
+            </select>
+          </label>
+        </div>
+      </article>
+
+      <div class="alerts-grid">
+        <article class="panel">
+          <span class="eyebrow">알림 리스트</span>
+          <h2 id="alertCount">알림 0건</h2>
+          <div class="alert-list" id="alertList"></div>
+        </article>
+        <article class="panel">
+          <span class="eyebrow">알림 상세</span>
+          <h2 id="alertDetailTitle">선택된 알림 없음</h2>
+          <div id="alertDetailBody"><p class="panel-note">왼쪽에서 알림을 선택하세요.</p></div>
+          <button class="primary-btn" id="ackBtn" disabled>확인 처리</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-008 운영 모니터링 (admin) ============ -->
+    <section class="view" id="monitoring" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong></div>
+      <div class="monitoring-grid">
+        <article class="panel">
+          <span class="eyebrow">자원 사용량</span>
+          <h2>System resources</h2>
+          <div class="metric-row">
+            <div class="resource"><strong>CPU</strong><span class="bar"><span style="width:38%"></span></span><small>38%</small></div>
+            <div class="resource"><strong>Memory</strong><span class="bar"><span style="width:52%"></span></span><small>52%</small></div>
+            <div class="resource"><strong>Disk</strong><span class="bar"><span style="width:64%"></span></span><small>64%</small></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">서비스 상태</span>
+          <h2>Services</h2>
+          <div class="service-grid" id="serviceGrid"></div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">데스크톱 / STT</span>
+          <h2>Tauri & local STT</h2>
+          <div class="status-list">
+            <div class="status-row"><strong>Tauri heartbeat</strong><small>2초 전 수신</small></div>
+            <div class="status-row"><strong>로컬 STT 엔진</strong><small>whisper.cpp v1.7.1</small></div>
+            <div class="status-row"><strong>STT 모델</strong><small>ggml-small-q5_1.bin</small></div>
+            <div class="status-row"><strong>STT 준비</strong><small>READY</small></div>
+          </div>
+        </article>
+
+        <article class="panel grafana-panel">
+          <span class="eyebrow">grafana</span>
+          <h2>Grafana 대시보드</h2>
+          <div class="grafana-embed">📊 Grafana 임베드 영역 (또는 외부 링크)</div>
+          <button class="ghost-btn small">새 창에서 열기</button>
+        </article>
+
+        <!-- 알림 배송 이력 — DELIVERY-001/002/003 -->
+        <article class="panel notification-deliveries-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">notification deliveries</span>
+              <h2>알림 배송 이력</h2>
+            </div>
+            <select id="deliveryStatusFilter">
+              <option value="">전체</option>
+              <option value="PENDING">PENDING</option>
+              <option value="SENT">SENT</option>
+              <option value="FAILED">FAILED</option>
+              <option value="SKIPPED">SKIPPED</option>
+            </select>
+          </div>
+          <p class="panel-note">채널별 발송 결과(WEB/EMAIL/SLACK/SMS/WEBHOOK/PUSH_FCM/PUSH_APNS).</p>
+          <table class="delivery-table">
+            <thead>
+              <tr><th>알림</th><th>채널</th><th>대상</th><th>상태</th><th>시도</th><th>마지막 시도</th></tr>
+            </thead>
+            <tbody id="deliveryRows"></tbody>
+          </table>
+        </article>
+
+        <!-- 음성 명령 로그 — voiceCommandLogs -->
+        <article class="panel voice-log-panel">
+          <span class="eyebrow">voice command logs</span>
+          <h2>음성 명령 로그</h2>
+          <p class="panel-note">로컬 STT가 인식한 텍스트와 매핑된 명령. 원본 음성은 보존하지 않음.</p>
+          <div class="data-list" id="voiceLogList"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-012 회원정보 ============ -->
+    <section class="view" id="profile">
+      <article class="panel profile-panel">
+        <span class="eyebrow">회원정보</span>
+        <h2>내 정보</h2>
+        <div class="profile-row"><strong>로그인 ID</strong><small id="profileUsername">user01</small></div>
+        <div class="profile-row"><strong>이메일</strong><small id="profileEmail">user01@example.com <span class="status-pill">인증 완료</span></small></div>
+        <div class="profile-row"><strong>권한</strong><small id="profileRole">worker</small></div>
+        <hr>
+        <label>이름 *<input id="profileName" value="홍길동"></label>
+        <label>우편번호<input id="profilePostal" value="06234"></label>
+        <label>기본 주소<input id="profileAddress" value="서울특별시 강남구 테헤란로 212"></label>
+        <label>상세 주소<input id="profileAddressDetail" value="5층 포장실"></label>
+        <div class="button-row">
+          <button class="primary-btn" id="profileSaveBtn">저장</button>
+          <button class="ghost-btn" id="profileClearAddressBtn">주소 비우기</button>
+        </div>
+        <p class="panel-note">로그인 ID, 이메일, 권한은 이 화면에서 수정하지 않습니다. PATCH /auth/me</p>
+      </article>
+
+      <!-- 알림 채널 등록/관리 — NOTIF-001~007 -->
+      <article class="panel notification-channels-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">notification channels</span>
+            <h2>알림 채널 설정</h2>
+          </div>
+          <button class="ghost-btn small" id="addChannelBtn">+ 채널 등록</button>
+        </div>
+        <p class="panel-note">WEB / EMAIL / SLACK / SMS / WEBHOOK / PUSH_FCM / PUSH_APNS — minSeverity·typeFilter로 발송 조건 지정.</p>
+        <div class="channel-list" id="channelList"></div>
+      </article>
+
+      <article class="panel my-sites-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">site memberships</span>
+            <h2>내 사이트 역할</h2>
+          </div>
+        </div>
+        <p class="panel-note">1차 MVP는 권한 요청 대신 admin이 멤버를 직접 추가합니다.</p>
+        <div class="data-list" id="mySiteRoleList"></div>
+      </article>
+    </section>
+
+    <!-- ============ WS-013 데스크톱 장치 관리 (admin) ============ -->
+    <section class="view" id="devices" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong></div>
+      <article class="panel">
+        <span class="eyebrow">등록 장치</span>
+        <h2>Tauri 데스크톱 앱 fleet</h2>
+        <table class="devices-table">
+          <thead>
+            <tr><th>사용자</th><th>장치명</th><th>OS</th><th>앱 / 에이전트</th><th>STT</th><th>마지막 heartbeat</th><th>상태</th><th>작업</th></tr>
+          </thead>
+          <tbody id="deviceRows"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- ============ WS-014 관리자 MFA (admin) ============ -->
+    <section class="view" id="mfa" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong> · 2차 MVP</div>
+      <div class="mfa-grid">
+        <article class="panel">
+          <span class="eyebrow">MFA 상태</span>
+          <h2 id="mfaStatusTitle">활성</h2>
+          <div class="status-list">
+            <div class="status-row"><strong>마지막 사용</strong><small>2026-04-26 14:32</small></div>
+            <div class="status-row"><strong>등록 인증 수단</strong><small>TOTP (1)</small></div>
+            <div class="status-row"><strong>복구 코드</strong><small>10개 중 8개 사용 가능</small></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">TOTP 등록</span>
+          <h2>새 인증 수단</h2>
+          <div class="qr-placeholder">📱<br><small>QR 코드</small></div>
+          <p class="panel-note">Google Authenticator / 1Password 등에서 스캔</p>
+          <label>인증 코드 입력 (6자리)
+            <input id="mfaTotpCode" placeholder="123456" maxlength="6">
+          </label>
+          <button class="primary-btn" id="mfaVerifyBtn">검증 + 등록</button>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">인증 수단 관리</span>
+          <h2>등록된 수단</h2>
+          <div class="data-list">
+            <div class="data-item">
+              <strong>TOTP — 기본 인증</strong>
+              <small>등록 2026-04-20 · 마지막 사용 14:32</small>
+              <button class="ghost-btn small" id="mfaRemoveBtn">제거</button>
+            </div>
+          </div>
+          <button class="ghost-btn" id="mfaRotateBtn">복구 코드 재발급</button>
+          <p class="panel-note">마지막 MFA 수단 제거는 정책에 따라 제한될 수 있습니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-009 세션 관리 (admin) ============ -->
+    <section class="view" id="sessions" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong></div>
+      <article class="panel">
+        <span class="eyebrow">필터</span>
+        <h2>세션 검색</h2>
+        <div class="filter-row">
+          <label>사용자
+            <input id="sessionUserFilter" placeholder="user01">
+          </label>
+          <label>활성 여부
+            <select id="sessionActiveFilter">
+              <option value="">전체</option>
+              <option value="true">활성</option><option value="false">만료</option>
+            </select>
+          </label>
+        </div>
+      </article>
+
+      <div class="sessions-grid">
+        <article class="panel">
+          <span class="eyebrow">세션 목록</span>
+          <h2>active sessions</h2>
+          <table class="sessions-table">
+            <thead>
+              <tr><th>사용자</th><th>장치</th><th>마지막 사용</th><th>만료</th><th>상태</th><th>작업</th></tr>
+            </thead>
+            <tbody id="sessionRows"></tbody>
+          </table>
+        </article>
+
+        <article class="panel">
+          <span class="eyebrow">세션 상세</span>
+          <h2 id="sessionDetailTitle">선택된 세션 없음</h2>
+          <div id="sessionDetailBody"><p class="panel-note">왼쪽에서 세션을 선택하세요.</p></div>
+          <label>만료 사유
+            <input id="revokeReason" placeholder="비정상 접근 의심">
+          </label>
+          <button class="primary-btn danger" id="revokeBtn" disabled>강제 만료</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-016 사업장 관리 (admin) ============ -->
+    <section class="view" id="site-mgmt" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong></div>
+      <article class="panel">
+        <span class="eyebrow">site overview</span>
+        <h2 id="siteOverviewTitle">사업장 정보</h2>
+        <div class="status-list">
+          <div class="status-row"><strong>사업장명</strong><small id="siteName">서울 본사 1공장</small></div>
+          <div class="status-row"><strong>siteCode</strong><small id="siteCode">SITE-001</small></div>
+          <div class="status-row"><strong>상태</strong><small id="siteStatus">ACTIVE</small></div>
+          <div class="status-row"><strong>주소</strong><small id="siteAddress">서울특별시 강남구 테헤란로 212</small></div>
+          <div class="status-row"><strong>활성 멤버</strong><small id="siteMemberCount">14명</small></div>
+          <div class="status-row"><strong>그룹</strong><small id="siteGroupCount">3개</small></div>
+        </div>
+      </article>
+
+      <div class="site-mgmt-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">worker groups</span>
+              <h2>그룹 관리</h2>
+            </div>
+          </div>
+          <p class="panel-note">SITE-021~024: 그룹 생성·수정·삭제. 삭제는 DELETE_GROUP 확인 문구가 필요합니다.</p>
+          <div class="data-list" id="siteGroupList"></div>
+        </article>
+
+        <!-- 멤버 목록 + 직접 추가 -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">members</span>
+              <h2>사업장 멤버</h2>
+            </div>
+            <div class="filter-row inline">
+              <select id="siteMemberStatusFilter">
+                <option value="">전체</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="SUSPENDED">SUSPENDED</option>
+              </select>
+            </div>
+          </div>
+          <table class="site-members-table">
+            <thead>
+              <tr><th>사용자</th><th>역할</th><th>그룹</th><th>상태</th><th>승인자</th><th>작업</th></tr>
+            </thead>
+            <tbody id="siteMemberRows"></tbody>
+          </table>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">direct member add</span>
+              <h2>멤버 직접 추가</h2>
+            </div>
+          </div>
+          <p class="panel-note">SITE-018: POST /api/v1/sites/{siteId}/members. admin 직접 임명은 금지되며 SITE-020 위임만 허용합니다.</p>
+          <label>사용자 ID
+            <input id="siteAddMemberworker" placeholder="user05">
+          </label>
+          <label>역할
+            <select id="siteAddMemberRole">
+              <option value="worker">worker</option>
+              <option value="manager">manager</option>
+            </select>
+          </label>
+          <label>그룹
+            <select id="siteAddMemberGroup">
+              <option value="packing-a">포장 A조</option>
+              <option value="packing-b">포장 B조</option>
+            </select>
+          </label>
+          <button class="primary-btn" id="siteAddMemberBtn">멤버 추가</button>
+          <div class="data-list" id="siteMemberActionList"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-021 작업자 To-do 리스트 ============ -->
+    <section class="view" id="worker-tasks" data-role="worker manager admin">
+      <div class="role-banner">접근 권한: <strong>worker / manager / admin</strong></div>
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">worker tasks</span>
+            <h2>작업자 To-do</h2>
+          </div>
+          <button class="ghost-btn small" id="newWorkerTaskBtn">+ 작업 추가</button>
+        </div>
+        <div class="filter-row">
+          <label>작업자
+            <select id="workerTaskWorkerFilter"></select>
+          </label>
+          <label>상태
+            <select id="workerTaskStatusFilter">
+              <option value="">전체</option>
+              <option value="PENDING">PENDING</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="DONE">DONE</option>
+              <option value="CANCELED">CANCELED</option>
+            </select>
+          </label>
+        </div>
+      </article>
+      <div class="dashboard-grid" id="workerTaskBoard"></div>
+    </section>
+
+    <!-- ============ WS-019 Tool & I/O 설정 (admin) ============ -->
+    <section class="view" id="tool-io" data-role="admin">
+      <div class="role-banner">접근 권한: <strong>admin</strong></div>
+
+      <div class="tool-io-grid">
+        <!-- Tool 목록 + Configuration -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">robot tools</span>
+              <h2>Tool 목록</h2>
+            </div>
+            <button class="ghost-btn small" id="addToolBtn">+ Tool 등록</button>
+          </div>
+          <p class="panel-note">로봇 모델별 사용 가능 Tool. GRIPPER/VACUUM/WELDER/CUSTOM.</p>
+          <div class="tool-list" id="toolList"></div>
+        </article>
+
+        <!-- Tool Configuration (TCP/Payload/CoG) -->
+        <article class="panel">
+          <span class="eyebrow">tool configuration</span>
+          <h2 id="toolCfgTitle">선택된 Tool 없음</h2>
+          <div class="coord-grid">
+            <label>TCP X<input type="number" id="toolTcpX" step="0.001"></label>
+            <label>TCP Y<input type="number" id="toolTcpY" step="0.001"></label>
+            <label>TCP Z<input type="number" id="toolTcpZ" step="0.001"></label>
+            <label>RX<input type="number" id="toolTcpRx" step="0.01"></label>
+            <label>RY<input type="number" id="toolTcpRy" step="0.01"></label>
+            <label>RZ<input type="number" id="toolTcpRz" step="0.01"></label>
+          </div>
+          <label>Payload (kg)<input type="number" id="toolPayload" step="0.001"></label>
+          <div class="coord-grid">
+            <label>CoG X<input type="number" id="toolCogX" step="0.001"></label>
+            <label>CoG Y<input type="number" id="toolCogY" step="0.001"></label>
+            <label>CoG Z<input type="number" id="toolCogZ" step="0.001"></label>
+          </div>
+          <label class="row-check"><input type="checkbox" id="toolDefault"> 기본 설정으로</label>
+          <button class="primary-btn small" id="saveToolCfgBtn">설정 저장</button>
+        </article>
+
+        <!-- I/O 신호 + 외부 장비 매핑 -->
+        <article class="panel io-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">i/o signals + external devices</span>
+              <h2>I/O 매핑</h2>
+            </div>
+            <button class="ghost-btn small" id="addIoMappingBtn">+ 매핑 추가</button>
+          </div>
+          <p class="panel-note">로봇 I/O ↔ CNC/컨베이어/센서/PLC 등 외부 장비 신호 연결.</p>
+          <table class="io-table">
+            <thead>
+              <tr><th>로봇 신호</th><th>방향</th><th>외부 장비</th><th>외부 신호</th><th>작업</th></tr>
+            </thead>
+            <tbody id="ioMappingRows"></tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ WS-020 AI Agent (3차 MVP) ============ -->
+    <section class="view" id="agent" data-role="worker manager admin">
+      <div class="role-banner">3차 MVP · 모든 사업장 멤버</div>
+
+      <div class="agent-grid">
+        <!-- 대화 세션 목록 -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">conversations</span>
+              <h2>대화 세션</h2>
+            </div>
+            <button class="ghost-btn small" id="newAgentConvBtn">+ 새 대화</button>
+          </div>
+          <div class="agent-conv-list" id="agentConvList"></div>
+        </article>
+
+        <!-- 메시지 + 입력 -->
+        <article class="panel agent-chat-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">messages</span>
+              <h2 id="agentChatTitle">대화 선택</h2>
+            </div>
+            <small class="panel-note" id="agentModelInfo">model: gemini-2.0-flash</small>
+          </div>
+          <div class="agent-msg-list" id="agentMsgList"></div>
+          <div class="agent-input-row">
+            <textarea id="agentInputBox" rows="2" placeholder="작업 개선 아이디어, 새 시나리오 제안 등을 물어보세요"></textarea>
+            <button class="primary-btn small" id="agentSendBtn">전송</button>
+          </div>
+        </article>
+
+        <!-- 작업 제안 -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">suggestions</span>
+              <h2>작업 제안</h2>
+            </div>
+          </div>
+          <p class="panel-note">JOB_OPTIMIZATION / NEW_SCENARIO / MAINTENANCE_HINT / COMMAND_RECOMMENDATION</p>
+          <div class="agent-suggestion-list" id="agentSuggestionList"></div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Bottom Status Bar ===== -->
+  <footer class="status-bar" id="statusBar">
+    <div class="status-bar-left" aria-hidden="true"></div>
+    <div class="status-bar-center">
+      <button class="status-run-btn" id="statusBarRunBtn" title="실행 (포커스 작업)">▶</button>
+      <button class="status-step-btn" id="statusBarStepBtn" title="다음 단계">⏭</button>
+      <button class="status-stop-btn" id="statusBarStopBtn" title="중단">■</button>
+    </div>
+    <div class="status-bar-right">
+      <span class="status-speed-pill">
+        <button class="status-speed-btn" id="statusBarSpeedDown" aria-label="속도 -1%">−</button>
+        <button class="status-speed-meta" id="statusBarSpeedDisplay" type="button" title="클릭하여 직접 입력">
+          <small>Speed</small>
+          <strong id="statusBarSpeed">100 %</strong>
+        </button>
+        <input class="status-speed-input" id="statusBarSpeedInput" type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="속도 직접 입력 (1~100)" hidden>
+        <button class="status-speed-btn" id="statusBarSpeedUp" aria-label="속도 +1%">+</button>
+      </span>
+    </div>
+  </footer>
+</div>
+
+<div class="step-command-modal" id="stepCommandPalette" hidden>
+  <div class="step-command-dialog" role="dialog" aria-modal="true" aria-labelledby="stepCommandTitle">
+    <div class="step-command-head">
+      <div>
+        <span class="eyebrow">Commands</span>
+        <h3 id="stepCommandTitle">추가할 단계 선택</h3>
+      </div>
+      <button class="step-command-close" id="closeStepPaletteBtn" aria-label="단계 선택 닫기">×</button>
+    </div>
+    <div class="step-command-grid" id="stepCommandGrid"></div>
+  </div>
+</div>
+
+<!-- 새 알림 팝업 (severity=HIGH 또는 type=ANNOUNCEMENT 시 즉시 표시) -->
+<div class="alert-popup-stack" id="alertPopupStack" aria-live="polite"></div>
+
+<!-- 음성 인식 indicator (녹음/청취 중에 떠다니는 작은 위젯) -->
+<div class="voice-indicator" id="voiceIndicator" hidden role="status" aria-live="polite">
+  <span class="voice-pulse"></span>
+  <div class="voice-indicator-meta">
+    <small id="voiceIndicatorMode">PTT</small>
+    <strong class="voice-indicator-text" id="voiceIndicatorText">듣고 있습니다…</strong>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./app.js"></script>
+</body>
+</html>

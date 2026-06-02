@@ -1,0 +1,56 @@
+# Build artifacts (R2 — host의 colcon 산출물이 image build context로 새지 않도록)
+omni_kit/build/
+omni_kit/install/
+omni_kit/log/
+/build/
+/install/
+/log/
+.colcon/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
+._*
+
+# VCS / private (D-15 private/, R9 secrets)
+.git/
+.gitignore
+.gitattributes
+private/
+.env
+.env.*
+
+# Android / web 트랙 (영역 자율성 — voice 컨테이너 build와 무관)
+web/voice_client_android/build/
+web/voice_client_android/.gradle/
+web/voice_client_android/local.properties
+web/sensevoice/
+web/backend/
+web/ai-agent/
+web/monitor_dashboard/
+deploy/
+mosquitto/
+nginx/
+
+# 기존 web 트랙 docker stack (voice 컨테이너 image build에 불필요)
+docker-compose.yml
+docker-compose.voice.yml
+Dockerfile
+
+# External ROS2 (vcs import target — image 안에서 vcs import 실행, host 사본은 무관)
+omni_kit/src/external/

@@ -1,0 +1,14 @@
+string label
+uint32 rank
+geometry_msgs/PoseStamped pick_pose
+geometry_msgs/Vector3 center_m
+geometry_msgs/Vector3 dimensions_m
+float64 yaw_rad
+float64 long_axis_yaw_rad
+float64 confidence
+int32 point_count
+bool support_snapped
+float64 support_height_m
+string yaw_source
+float64 yaw_confidence
+bool selected

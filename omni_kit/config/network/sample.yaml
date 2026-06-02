@@ -1,0 +1,27 @@
+# Template — copy to <yourinitials>.yaml and fill every TBD.
+# Naming convention: 본인 이니셜 (jjy / sdw / kkh / ...)
+# Owner: TBD
+# Last updated: TBD
+
+physical_link: direct_ethernet
+
+robot_controller:
+  ip: 192.168.1.11
+  subnet_mask: 255.255.255.0
+  default_gateway: 0.0.0.0
+  preferred_dns_server: 192.168.1.1
+  alternative_dns_server: 0.0.0.0
+
+gripper:
+  compute_box_ip: 192.168.1.1
+
+pc:
+  ethernet_interface: TBD
+
+  # Static IPv4 in CIDR form. Use a host octet that is NOT already in use:
+  #   192.168.1.11  = UR5 controller       (do not use)
+  #   192.168.1.1   = OnRobot Compute Box  (do not use)
+  #   192.168.1.100 = sdw (손동완)
+  #   192.168.1.101 = jjy (정지용)
+  #   192.168.1.102 = kkh (김경한)
+  ip_cidr: TBD

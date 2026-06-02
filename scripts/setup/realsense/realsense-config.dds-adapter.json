@@ -1,0 +1,33 @@
+{
+  "context": {
+    "dds": {
+      "udp": {
+        "whitelist": [],
+        "send-buffer-size": 16777216,
+        "receive-buffer-size": 16777216,
+        "max-message-size": 65500
+      },
+      "flow-controllers": {
+        "realsense-video": {
+          "max-bytes-per-period": 4194304,
+          "period-ms": 50
+        }
+      },
+      "streams": {
+        "video": {
+          "history": {
+            "kind": "keep-last",
+            "depth": 1
+          },
+          "data-sharing": false,
+          "endpoint": {
+            "history-memory-policy": "preallocated-with-realloc"
+          },
+          "publish-mode": {
+            "flow-control": "realsense-video"
+          }
+        }
+      }
+    }
+  }
+}

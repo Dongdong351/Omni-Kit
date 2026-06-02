@@ -1,0 +1,50 @@
+# Voice/STT/wake-word configuration — schema defined in PROJECT_BRIEF §14.3.
+
+# stop_keywords: 발화에 포함되면 stt_node에서 LLM 우회 + 직접 emergency_stop.
+stop_keywords: ["멈춰", "스톱", "정지"]
+
+# confirm_yes / confirm_no: confirm_with_user 응답을 자연어로 매칭하는 키워드.
+# tool_clients._CONFIRM_YES / _CONFIRM_NO를 본 yaml에서 로드 (confirm_keyword.py).
+# 부분 문자열 매칭이라 "어 그래" / "아니 그건 좀" 같은 자연 응답도 잡힘.
+# yaml 미존재 / 비어있음 / 파싱 실패 시 confirm_keyword.py FALLBACK 사용 (풍부한 동사형
+# 진행 명령 + 영어 fallback 포함).
+confirm_yes:
+  - 네
+  - 예
+  - 어
+  - 그래
+  - 응
+  - 오케이
+  - 그렇게 해
+  - 그러자
+  - 맞아
+  - 좋아
+  # v7 추가 — 자연 응답 풀이 보강 (CONFIRM SKIP RULES 박스와 결합)
+  - 그럼
+  - 응응
+  - 그래그래
+  - 물론
+  - 당연하지
+  - 오케이오케이
+
+confirm_no:
+  - 아니
+  - 싫어
+  - 안돼
+  - 그만
+  - 취소
+  - 아니야
+  # v7 추가 — 자연 응답 풀이 보강
+  - 별로
+  - 아닌데
+  - 지금은
+  - 잠깐
+
+# v7 트랙 C D-37 — INTERACTION MODE.
+# safe (default): 모든 모션 + 저장 confirm 요구. 시연 시나리오 v7 흐름 그대로.
+# fast: 일반 모션·저장 confirm 생략 (즉시 실행). 단 위험 작업은 그대로 confirm
+#       유지 — emergency_stop / set_gripper(close) / set_freedrive(enable=true) /
+#       큰 모션 (≥200mm) / run_program(repeat_count≥2) / pick_and_place.
+# llm_agent_node가 interaction_mode.py로 import time 1회 로드 → system_prompt
+# INTERACTION MODE 박스에 박혀 LLM 분기 흐름 결정.
+interaction_mode: safe   # safe | fast

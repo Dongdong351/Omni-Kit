@@ -1,0 +1,24 @@
+ur_rtde==1.6.3
+pymodbus==3.13.0
+pyyaml==5.4.1
+
+# voice / stt_node (Session 5 (b), §21.7 priority 1)
+# Pinned to the verified voice_robot:dev stack so clean Docker builds reproduce
+# the current STT/CUDA behavior.
+faster-whisper==1.2.1
+ctranslate2==4.7.1
+sounddevice==0.5.5
+soundfile==0.13.1
+numpy==1.26.4
+
+# voice / llm_agent (Session 5 (b), §21.7 priority 4)
+anthropic==0.100.0
+python-dotenv==1.2.2
+
+# voice / tts_node (Session 6, §21.9 priority 1) — edge-tts (Microsoft Edge online TTS)
+# Phase 1 시연 한정. 오프라인 ko_KR TTS는 Phase 1.5+ backlog (D-24 참조).
+edge-tts==7.2.8
+
+# web_bridge MQTT client (mqtt_link.py — paho.mqtt.client).
+# 이전엔 재기동 시마다 restore_env.sh가 수동 install. 이미지에 박아 자동화.
+paho-mqtt>=2.0,<3

@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>onrobot_gripper_service</name>
+  <version>0.0.0</version>
+  <description>
+    voice_robot_interfaces/SetGripper.srv를 OnRobot 2FG7 등 FG-series 그리퍼의
+    /fg_command topic + /fg_status topic으로 변환하는 wrapper 노드.
+    grip_detected을 응답으로 받아야 하는 service-기반 사용처(ur5_ext_control의
+    program runner action step 등)와 OnRobot의 topic-기반 driver 사이 가교.
+  </description>
+  <maintainer email="dolong014@gmail.com">손동완</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>onrobot_msgs</depend>
+  <depend>voice_robot_interfaces</depend>
+
+  <exec_depend>onrobot_driver</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

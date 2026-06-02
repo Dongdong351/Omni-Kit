@@ -1,0 +1,10 @@
+string scenario_name
+---
+bool success
+float32 total_duration_sec
+string final_message
+---
+uint32 step_index
+uint32 total_steps
+string current_step_description
+string status

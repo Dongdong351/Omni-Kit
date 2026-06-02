@@ -1,0 +1,7 @@
+# ext_control이 SaveWaypoint 호출 시 동적 생성하는 yaml 무시.
+# 정식 등록 waypoint는 아래에 명시.
+*.yaml
+!4.yaml
+!home.yaml
+!pick_pose.yaml
+!pick_ready.yaml

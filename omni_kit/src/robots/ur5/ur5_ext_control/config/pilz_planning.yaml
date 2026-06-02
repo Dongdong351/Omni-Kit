@@ -1,0 +1,9 @@
+# Pilz Industrial Motion Planner — PTP/LIN/CIRC deterministic planner.
+# move_group의 두 번째 planning_pipeline으로 등록되며 OMPL과 병렬 사용.
+
+planning_plugin: pilz_industrial_motion_planner/CommandPlanner
+request_adapters: ""
+default_planner_config: PTP
+capabilities: >-
+  pilz_industrial_motion_planner/MoveGroupSequenceAction
+  pilz_industrial_motion_planner/MoveGroupSequenceService

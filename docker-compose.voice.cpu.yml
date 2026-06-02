@@ -1,0 +1,110 @@
+# CPU-only deployment variant.
+# Run: docker compose -f docker-compose.voice.cpu.yml up
+# Diffs from voice.yml: no GPU runtime/devices, STT env overrides.
+#
+# Phase 1.5-β voice 컨테이너 compose — CPU-only (GPU 없는 EC2 / 동료 PC) 흐름.
+#
+# 기존 docker-compose.yml(웹 트랙 7서비스 — postgres / redis / mosquitto / backend / ai-agent / sensevoice / nginx)과
+# 분리된 standalone 파일. 영역 자율성(D-19) 정합 — 웹 트랙 stack과 충돌 없이 단독 진입.
+#
+# 진입 흐름 (CPU 환경 첫 진입):
+#   1. cd ~/workspaces/voice_robot
+#   2. cp .env.example .env (없으면) 후 GMS_KEY 채움
+#   3. docker compose -f docker-compose.voice.cpu.yml build           # 첫 build ~10~15분
+#   4. docker compose -f docker-compose.voice.cpu.yml up -d           # 컨테이너 진입
+#   5. docker compose -f docker-compose.voice.cpu.yml exec voice_robot bash
+#   6. (컨테이너 안) cd /workspace/omni_kit && colcon build --symlink-install
+#   7. (컨테이너 안) source install/setup.bash
+#   8. (컨테이너 안) ros2 launch ur5_voice_app voice_stack.launch.py use_stt:=true use_audio_gateway:=false log_level:=info
+#   9. (별 터미널, 컨테이너 안) ros2 run stt_node audio_stub --mic
+#
+# 종료:
+#   docker compose -f docker-compose.voice.cpu.yml down
+
+services:
+  voice_robot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: ubuntu:22.04
+    image: voice_robot:cpu
+    container_name: voice_robot
+
+    # H2 — UR5 LAN(192.168.1.0/24) + DDS multicast + sentinel TRANSIENT_LOCAL +
+    # D-29 PC IP auto-detect(hostname -I) 모두 host network 가정.
+    network_mode: host
+
+    # H3/R6 — 마이크(STT) + 스피커(TTS) ALSA 직결 (sounddevice).
+    # /dev/snd만으로는 host PulseAudio가 디바이스 점유 시 `Connection refused` —
+    # PulseAudio daemon socket + cookie passthrough 본문(volumes 아래)이 정합.
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+
+    # F1·F2/E1 — 코드(live dev) + HF 모델 캐시(CPU int8 weights ~500 MB 재사용) +
+    # PulseAudio daemon socket(host XDG_RUNTIME_DIR) + cookie(read-only).
+    # ${XDG_RUNTIME_DIR}는 host shell 박혀 있어야 정합 — 일반 desktop login session
+    # 자동 박힘(/run/user/$(id -u)). 헤드리스 SSH 진입 시 본인이 박음
+    # (`export XDG_RUNTIME_DIR=/run/user/$(id -u)`) — README_DOCKER.md 박음.
+    volumes:
+      - .:/workspace
+      # interactive bash 진입 시 환경 변수/source overlay (ROS_DOMAIN_ID 등).
+      # image rebuild 없이 host에서 변경 즉시 반영. compose env (아래)와 함께 사용.
+      - ./infra/robot/config/.bashrc:/root/.bashrc:ro
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+      - ${XDG_RUNTIME_DIR}/pulse/native:/tmp/pulse/native
+      - ${HOME}/.config/pulse/cookie:/root/.config/pulse/cookie:ro
+
+    # G1 — GMS_KEY 시크릿. .env 파일에서 흡수 (R9 — image에 굽지 않음).
+    # .env 미존재 시 compose 진입 거부 — README의 .env.example → .env 복사 단계 필수.
+    env_file:
+      - .env
+
+    # G2~G6 — voice 컨테이너 default 환경 (Dockerfile ENV와 동일, 명시 노출 목적).
+    # PULSE_SERVER — sounddevice/parecord가 host PulseAudio daemon에 연결되도록
+    # 컨테이너 안 socket path 지정 (volumes의 bind-mount target과 정합).
+    #
+    # STT_* — CPU 배포 측 stt_node declare-time override (stt_node.py:48-66 참조).
+    # GPU 배포는 본 override 없음 → code default(cuda/float16/beam=5/...)로 동작.
+    environment:
+      VOICE_ROBOT_PROFILE: jjy
+      VOICE_ROBOT_CONFIG_DIR: /workspace/omni_kit/config/network
+      # 1~232 사이 값으로 팀원 노드 격리 가능. 일단 default(0)로 운영.
+      # 다른 노드와 충돌 시 .bashrc + 이 값 + Dockerfile ENV 3곳 동기로 변경.
+      ROS_DOMAIN_ID: "0"
+      LLM_AGENT_MOCK_DRIVER: "false"
+      PULSE_SERVER: unix:/tmp/pulse/native
+      # ---- STT CPU mode + latency tuning ----
+      STT_DEVICE: cpu
+      STT_COMPUTE_TYPE: int8
+      STT_BEAM_SIZE: "1"
+      STT_CONDITION_ON_PREVIOUS_TEXT: "false"
+      STT_WITHOUT_TIMESTAMPS: "true"
+      STT_CPU_THREADS: "4"   # tune to EC2 vCPU count
+
+    # bash 진입 흐름 정합 — up -d 후 exec bash로 attach 가능하게 컨테이너 살림.
+    stdin_open: true
+    tty: true
+    working_dir: /workspace/omni_kit
+
+    # 3-layer source overlay (ros2 base → image-baked external install → host workspace install).
+    entrypoint: /opt/voice_robot_ws/scripts/setup/docker_entrypoint.sh
+    command: bash
+
+    # 시연 디버깅 정합 — restart 박지 않음 (default `no`). 컨테이너 죽으면 그대로 보고 분석.
+
+# ---------------------------------------------------------------------------
+# H4 — GUI passthrough (RViz/MoveIt visualization, 옵션. 시연 흐름은 GUI 무관):
+#
+#   1. host:    xhost +local:docker
+#   2. service.environment 에 추가:
+#        DISPLAY: ${DISPLAY:-:0}
+#        QT_X11_NO_MITSHM: "1"
+#   3. service.volumes 에 추가:
+#        - /tmp/.X11-unix:/tmp/.X11-unix:rw
+#
+# Phase 1 시연 흐름은 GUI 무관 (펜던트 + 마이크 + 스피커만). RViz는 image binary는
+# 포함되어 있으나 X11 connection 없으면 launch 시 자체 process만 죽고 다른 노드는 정상.
+# ---------------------------------------------------------------------------

@@ -1,0 +1,13 @@
+# T-41 friction_model 회피 — apt 측 신버전 upgrade 차단.
+# 원인: ros-humble-ur-description 2.10.0+ (20260422+) URDF ros2_control.xacro 측 friction_model GPIO 13건 declare.
+#       vcs Universal_Robots_ROS2_Driver 2.12.0 측 export_command_interfaces 미구현 = init_resource_manager abort.
+# 해법: 동료 동일 옛 버전 (2.9.0 / 2.7.0) 강제 install + 신버전 upgrade 영구 차단.
+# .deb 출처: voice_robot:dev-backup-20260514 측 dpkg-repack 재구성 (.docker/local-debs/).
+
+Package: ros-humble-ur-description
+Pin: version 2.9.0-*
+Pin-Priority: 1001
+
+Package: ros-humble-ur-client-library
+Pin: version 2.7.0-*
+Pin-Priority: 1001

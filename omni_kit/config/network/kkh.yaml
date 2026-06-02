@@ -1,0 +1,36 @@
+# Template — kkh 본인 환경 진입 시점 모든 TBD 갱신.
+# Owner: kkh (김경한 — vision R&D)
+# Last updated: TBD
+
+physical_link: direct_ethernet
+
+robot_controller:
+  ip: 192.168.1.11
+  subnet_mask: 255.255.255.0
+  default_gateway: 0.0.0.0
+  preferred_dns_server: 192.168.1.1
+  alternative_dns_server: 0.0.0.0
+
+gripper:
+  compute_box_ip: 192.168.1.1
+
+# Dobot CR5V (Phase 4 신규 트랙) — voice 트랙 jjy 영역에서 controller IP 변경 후
+# 본 yaml의 dobot 블록 주석 해제 검토.
+# dobot:
+#   ip: 192.168.1.12
+#   default_ip: 192.168.201.1
+#   dashboard_port: 29999
+#   motion_port: 30003
+#   feedback_port: 30004
+
+pc:
+  ethernet_interface: TBD
+
+  # Static IPv4 in CIDR form. 호스트 옥텟은 충돌 회피:
+  #   192.168.1.11  = UR5 controller       (사용 금지)
+  #   192.168.1.12  = Dobot CR5V           (사용 금지)
+  #   192.168.1.1   = OnRobot Compute Box  (사용 금지)
+  #   192.168.1.100 = sdw (손동완)
+  #   192.168.1.101 = jjy (정지용)
+  #   192.168.1.102 = kkh (김경한)
+  ip_cidr: 192.168.1.102/24

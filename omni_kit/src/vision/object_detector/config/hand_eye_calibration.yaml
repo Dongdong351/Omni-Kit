@@ -1,0 +1,7 @@
+hand_eye_calibration:
+  parent_frame: tool0
+  child_frame: camera_color_optical_frame
+  translation_m: [0.0, 0.0, 0.0]
+  rotation_xyzw: [0.0, 0.0, 0.0, 1.0]
+  status: pending_measurement
+  note: Replace this file with solve_hand_eye_calibration output before normal TF publishing.

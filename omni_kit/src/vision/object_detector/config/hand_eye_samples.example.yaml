@@ -1,0 +1,46 @@
+joint_names:
+  - shoulder_pan_joint
+  - shoulder_lift_joint
+  - elbow_joint
+  - wrist_1_joint
+  - wrist_2_joint
+  - wrist_3_joint
+
+camera_intrinsics:
+  camera_matrix:
+    - [615.0, 0.0, 320.0]
+    - [0.0, 615.0, 240.0]
+    - [0.0, 0.0, 1.0]
+  dist_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+
+checkerboard:
+  inner_corners: [15, 7]
+  square_size_m: 0.0155
+
+samples:
+  - id: sample_01
+    joint_positions_rad: [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]
+    target_observation:
+      type: checkerboard
+      image_path: images/sample_01.png
+
+  - id: sample_with_cached_target_pose
+    joint_positions_rad: [0.2, -1.4, 1.7, -1.8, -1.4, 0.1]
+    T_camera_target:
+      translation_m: [0.12, -0.03, 0.58]
+      rotation_xyzw: [0.0, 0.0, 0.0, 1.0]
+
+  - id: sample_with_known_circle_centers
+    joint_positions_rad: [-0.2, -1.35, 1.8, -1.9, -1.6, -0.1]
+    target_observation:
+      type: circle_board
+      object_points_m:
+        - [0.0, 0.0, 0.0]
+        - [0.04, 0.0, 0.0]
+        - [0.0, 0.04, 0.0]
+        - [0.04, 0.04, 0.0]
+      image_points_px:
+        - [300.0, 220.0]
+        - [340.0, 221.0]
+        - [301.0, 260.0]
+        - [341.0, 261.0]

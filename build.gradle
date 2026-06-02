@@ -1,0 +1,14 @@
+// 루트 빌드 — 실제 소스는 web/backend (included build)
+// 루트에서 gradle bootJar / gradle build 로 백엔드를 빌드할 수 있음.
+
+tasks.register('bootJar') {
+    dependsOn gradle.includedBuild('backend').task(':bootJar')
+}
+
+tasks.register('build') {
+    dependsOn gradle.includedBuild('backend').task(':build')
+}
+
+tasks.register('clean') {
+    dependsOn gradle.includedBuild('backend').task(':clean')
+}

@@ -1,0 +1,147 @@
+# ur5_ext_control ext_control_node 파라미터.
+
+ext_control_node:
+  ros__parameters:
+    # MoveIt 설정
+    move_group_name: "ur_manipulator"   # ur_moveit_config SRDF group
+    base_frame: "base_link"
+    planning_link: "tool0"              # MoveIt에 보내는 link_name (planning 기준)
+    tcp_frame: "tool0_controller"       # tool 좌표계 모션 시 TF lookup 대상 (실시간 TCP)
+
+    # 안전 기본값. scaling factor (0.0~1.0) — robot URDF의 joint vel/acc limit에 곱함.
+    # 떨림이 심하면 acc_scale 먼저 낮춰볼 것. vel은 cruise 속도, acc는 시작/멈춤 충격.
+    # OnRobot 등 무거운 부착물 + 짧은 segment에서는 acc 0.2 이하 권장.
+    default_vel_scale: 0.3
+    default_acc_scale: 0.3
+    max_joint_delta_rad: 3.14159        # 단일 관절 최대 누적 이동량 (180°)
+
+    # 워크스페이스 박스 (m, base_link 기준). 이 박스 밖으로 trajectory가 나가면 거부.
+    # workspace check는 TCP target 기준 (frame_resolver가 base→base_link 변환 후 적용).
+    # tcp_offset은 별도로 frame_resolver에서 처리되므로 부착물 충돌 우려는 robot 자체
+    # 기구학 한계로 자연 차단됨. 따라서 작업 평면을 커버할 정도면 충분.
+    # 0.01m: 사용자 작업물 집을 때 TCP가 최소 20mm까지 내려가야 도달 (실측 2026-05-08).
+    # 부착물 충돌은 tcp_offset 변환 + robot 기구학 한계로 자연 차단되므로 안전 마진 1cm로 충분.
+    workspace_x_min: -0.7
+    workspace_x_max: 0.7
+    workspace_y_min: -0.7
+    workspace_y_max: 0.7
+    workspace_z_min: 0.005
+    workspace_z_max: 1.2
+
+    # Pilz pipeline_id (move_group에 등록된 이름과 일치해야 함)
+    pilz_pipeline_id: "pilz"
+
+    # tolerance (Pilz pose constraint)
+    position_tolerance_m: 0.001         # 1mm
+    orientation_tolerance_rad: 0.0175   # 1°
+
+    # tool0 → TCP offset (mm, tool0 frame 기준 vector). 펜던트 TCP 설정과 일치 필수.
+    # ROS 측 ('base' 분기) 입력 좌표는 TCP target으로 해석되어 frame_resolver가
+    # tool0 target으로 변환 후 MoveIt에 전달. 'tool' 분기도 합성 후 동일 변환 적용.
+    # OnRobot 부착물 + 추가 도구의 z방향 길이. 첫 적용은 펜던트와 같은 178.9.
+    # 기본값 [0,0,0] (펜던트 TCP=0 환경 호환).
+    tcp_offset_xyz_mm: [0.0, 0.0, 178.9]
+
+    # Home joint config (deg). reference_frame="home"일 때 PTP 목표.
+    # 순서: [shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3]
+    # UR5 표준 home — base를 정면으로, 팔을 위로 접은 자세
+    home_joints_deg: [0.0, -90.0, 90.0, -90.0, -90.0, 0.0]
+
+    # Protective stop 감지 토픽 (ur_robot_driver 표준)
+    safety_mode_topic: "/io_and_status_controller/safety_mode"
+
+    # 빠른 정지 — urscript_interface 토픽으로 stopj() URScript 직접 push.
+    # secondary interface 통해 ms 단위로 robot에 도달.
+    urscript_command_topic: "/urscript_interface/script_command"
+    stop_decel_graceful: 2.0   # rad/s^2, graceful=true 시 (부드러운 감속)
+    # graceful=false 시 (급정지). 노드 default vel/acc 0.3에 맞춰 16으로 ↑.
+    # 8.0이면 vel=0.3 cruise 상태에서 정지 거리 ~125ms — 사용자 "방지턱" 체감.
+    # 16이면 ~62ms로 절반. UR5 hardware spec 안전 범위.
+    stop_decel_hard: 16.0
+
+    # UR dashboard service 경로 (recover에서 사용)
+    dashboard_stop_service: "/dashboard_client/stop"
+    dashboard_play_service: "/dashboard_client/play"
+    dashboard_unlock_service: "/dashboard_client/unlock_protective_stop"
+
+    # recover 진단 (Phase 3 Step A) — 단계별 robot 상태 로깅용 service.
+    dashboard_get_robot_mode_service: "/dashboard_client/get_robot_mode"
+    dashboard_get_program_state_service: "/dashboard_client/get_program_state"
+    dashboard_get_safety_mode_service: "/dashboard_client/get_safety_mode"
+    controller_manager_list_service: "/controller_manager/list_controllers"
+    controller_manager_switch_service: "/controller_manager/switch_controller"
+    motion_controller_name: "scaled_joint_trajectory_controller"
+    diagnostic_call_timeout_sec: 1.0
+
+    # recover의 controller activation을 deterministic하게 검증 (Phase 3 Step B).
+    # ur_robot_driver의 controller_stopper가 robot_program_running false→true 전이에서
+    # 자동으로 controllers를 activate. recover 응답 전에 이 전이를 직접 관찰해 race를 제거.
+    # latched QoS (TRANSIENT_LOCAL + RELIABLE) — sub 쪽 QoS도 동일하게 만들어야 함.
+    robot_program_running_topic: "/io_and_status_controller/robot_program_running"
+    recover_program_running_timeout_sec: 5.0
+    # play 직전 dashboard stop으로 false 강제 (idempotent play 회피용 옵션).
+    # 실로봇 검증 결과 정상 idle 상태에서 dashboard play도 OK였으므로 default false.
+    # estop 후 recover에선 이미 program이 STOPPED 상태라 force_stop 없어도 false→true 발생.
+    # 향후 가끔 발생하는 race가 있으면 true로.
+    recover_force_stop_before_play: false
+    recover_force_stop_settle_sec: 0.3
+    # fallback: controller_stopper 자동 활성이 실패할 때만 명시적 switch_controller 호출.
+    # default false (controller_stopper의 STRICT activate와 race 회피).
+    recover_use_explicit_switch_controller: false
+    recover_explicit_switch_delay_sec: 0.5
+
+    # legacy fallback wait — Step B 적용 후 의미 없음. 0으로 두는 게 권장.
+    recover_post_wait_sec: 0.0
+
+    # ── Freedrive ──────────────────────────────────────────────────────
+    # ur_controllers/FreedriveModeController toggle 토픽. controller subscription QoS는
+    # ROS2 default(RELIABLE + VOLATILE) — create_subscription에 정수 queue size만 넘김.
+    # 우리 publisher도 RELIABLE이어야 메시지가 controller로 전달됨 (BEST_EFFORT는 incompatible).
+    # inactive_timeout 기본 1초 → 우리 노드는 5Hz로 주기 publish 필요.
+    freedrive_enable_topic: "/freedrive_mode_controller/enable_freedrive_mode"
+    freedrive_controller_name: "freedrive_mode_controller"
+    freedrive_enable_publish_rate_hz: 5.0
+    # enter/exit 후 controller 활성/비활성 polling 시 settle 시간.
+    freedrive_switch_settle_sec: 0.3
+    # exit 후 motion controller가 active로 돌아올 때까지 기다릴 최대 시간.
+    freedrive_motion_active_timeout_sec: 2.0
+
+    # ── TCP pose ──────────────────────────────────────────────────────
+    # PoseBroadcaster가 publish (pose_broadcaster/PoseBroadcaster). frame_id="base".
+    # waypoint capture가 이 토픽의 latest pose를 캐싱해서 사용.
+    tcp_pose_topic: "/tcp_pose_broadcaster/pose"
+
+    # ── Vision virtual waypoint ───────────────────────────────────────
+    # move_to_waypoint 요청의 waypoint_name 또는 program source_waypoint가
+    # vision_virtual_waypoint_name과 같으면 저장된 waypoint yaml 대신
+    # /vision/pick_pose 기반 pose를 사용한다.
+    vision_pick_pose_topic: "/vision/pick_pose"
+    vision_pick_poses_topic: "/vision/pick_poses"
+    vision_virtual_waypoint_name: "vision"
+    vision_approach_offset_z_mm: 100.0
+    vision_pose_max_age_sec: 5.0
+
+    # ── Waypoint storage (Phase 4 Step 2) ─────────────────────────────
+    # 패키지 내부 config/waypoints/ 에 yaml 파일로 저장. 추후 DB 연동 시
+    # backend swap.
+    #
+    # NOTE: 본 hardcoded 경로는 Phase 1.5-β Docker 컨테이너 path 가정. 호스트
+    #   직접 실행 시 PermissionError 발생 — launch arg override 또는
+    #   ament_index_python.get_package_share_directory 기반 동적 해석으로
+    #   영구 fix 권장 (손동완 영역 별 PR).
+    waypoints_dir: "/workspace/omni_kit/src/robots/ur5/ur5_ext_control/config/waypoints"
+
+    # ── Program storage (Phase 4 Step 3) ─────────────────────────────
+    # waypoint sequence + action을 묶은 program yaml 디렉토리. 추후 DB 연동
+    # 시 ProgramBackend swap으로 대체. (영구 fix는 waypoints_dir과 동일 —
+    # 위 NOTE 참조.)
+    programs_dir: "/workspace/omni_kit/src/robots/ur5/ur5_ext_control/config/programs"
+
+    # ── Gripper service (Phase 4 v2 partial wire) ────────────────────
+    # ProgramRunner의 gripper_open/gripper_close action step이 호출. 미존재/미실행
+    # 시 soft fallback (warning + 0.5s sleep). OnRobot driver 또는 다른 driver가
+    # SetGripper.srv 노출하면 launch arg로 path override.
+    gripper_service_path: "/ur5/set_gripper"
+    # OnRobot 2FG7 GRIP 명령은 1~3초 정상 소요 (force monitor settle 포함).
+    # 2.0s는 짧아 SUCCESS path도 timeout 처리됨 (실로봇 검증 2026-05-15 확인).
+    gripper_call_timeout_sec: 8.0

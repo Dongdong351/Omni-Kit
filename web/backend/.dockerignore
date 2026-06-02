@@ -1,0 +1,11 @@
+build/
+.gradle/
+out/
+.idea/
+.vscode/
+*.iml
+*.log
+HELP.md
+gradle/
+gradlew
+gradlew.bat

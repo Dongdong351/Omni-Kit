@@ -1,0 +1,5 @@
+string prompt
+float32 timeout_sec
+---
+bool confirmed
+string channel

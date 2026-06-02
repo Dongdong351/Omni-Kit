@@ -1,0 +1,248 @@
+<?xml version="1.0" ?>
+<!--
+  UR5 (CB3 generation) — 손지유 generated from
+  github.com/UniversalRobots/Universal_Robots_ROS2_Description (urdf/ur.urdf.xacro + config/ur5/*.yaml).
+  Mesh files are taken from meshes/ur5/ of the same repo.
+  Kinematics parameters match UR official documentation (CB3 generation):
+    d1 = 0.089159   shoulder_height
+    a2 = 0.425      upper_arm_length
+    a3 = 0.39225    forearm_length
+    d4 = 0.10915    wrist1_length
+    d5 = 0.09465    wrist2_length
+    d6 = 0.0823     wrist3_length
+-->
+<robot name="ur5">
+
+  <material name="LightGrey">
+    <color rgba="0.7 0.7 0.7 1.0"/>
+  </material>
+
+  <!-- =============================================================
+       Base
+       ============================================================= -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/base.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/base.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="4.0"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.00443333156" ixy="0.0" ixz="0.0"
+               iyy="0.00443333156" iyz="0.0" izz="0.0072"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Shoulder
+       ============================================================= -->
+  <joint name="shoulder_pan_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="shoulder_link"/>
+    <origin xyz="0 0 0.089159" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2831853" upper="6.2831853" effort="150.0" velocity="3.15"/>
+  </joint>
+
+  <link name="shoulder_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/shoulder.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/shoulder.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="3.7"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.010267495893" ixy="0.0" ixz="0.0"
+               iyy="0.010267495893" iyz="0.0" izz="0.00666"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Upper Arm
+       ============================================================= -->
+  <joint name="shoulder_lift_joint" type="revolute">
+    <parent link="shoulder_link"/>
+    <child link="upper_arm_link"/>
+    <origin xyz="0 0.13585 0" rpy="0 1.5707963 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.2831853" upper="6.2831853" effort="150.0" velocity="3.15"/>
+  </joint>
+
+  <link name="upper_arm_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/upperarm.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/upperarm.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="8.393"/>
+      <origin xyz="0.0 0.0 0.28" rpy="0 0 0"/>
+      <inertia ixx="0.22689067591" ixy="0.0" ixz="0.0"
+               iyy="0.22689067591" iyz="0.0" izz="0.0151074"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Forearm
+       ============================================================= -->
+  <joint name="elbow_joint" type="revolute">
+    <parent link="upper_arm_link"/>
+    <child link="forearm_link"/>
+    <origin xyz="0 -0.1197 0.425" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-3.1415927" upper="3.1415927" effort="150.0" velocity="3.15"/>
+  </joint>
+
+  <link name="forearm_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/forearm.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/forearm.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.275"/>
+      <origin xyz="0.0 0.0 0.25" rpy="0 0 0"/>
+      <inertia ixx="0.049443313556" ixy="0.0" ixz="0.0"
+               iyy="0.049443313556" iyz="0.0" izz="0.004095"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Wrist 1
+       ============================================================= -->
+  <joint name="wrist_1_joint" type="revolute">
+    <parent link="forearm_link"/>
+    <child link="wrist_1_link"/>
+    <origin xyz="0 0 0.39225" rpy="0 1.5707963 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.2831853" upper="6.2831853" effort="28.0" velocity="3.2"/>
+  </joint>
+
+  <link name="wrist_1_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/wrist1.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/wrist1.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.219"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.111172755762" ixy="0.0" ixz="0.0"
+               iyy="0.111172755762" iyz="0.0" izz="0.21942"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Wrist 2
+       ============================================================= -->
+  <joint name="wrist_2_joint" type="revolute">
+    <parent link="wrist_1_link"/>
+    <child link="wrist_2_link"/>
+    <origin xyz="0 0.093 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2831853" upper="6.2831853" effort="28.0" velocity="3.2"/>
+  </joint>
+
+  <link name="wrist_2_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/wrist2.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/wrist2.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.219"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.111172755762" ixy="0.0" ixz="0.0"
+               iyy="0.111172755762" iyz="0.0" izz="0.21942"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Wrist 3
+       ============================================================= -->
+  <joint name="wrist_3_joint" type="revolute">
+    <parent link="wrist_2_link"/>
+    <child link="wrist_3_link"/>
+    <origin xyz="0 0 0.09465" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.2831853" upper="6.2831853" effort="28.0" velocity="3.2"/>
+  </joint>
+
+  <link name="wrist_3_link">
+    <visual>
+      <geometry>
+        <mesh filename="./meshes/visual/wrist3.dae"/>
+      </geometry>
+      <material name="LightGrey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="./meshes/collision/wrist3.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1879"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.0171364731454" ixy="0.0" ixz="0.0"
+               iyy="0.0171364731454" iyz="0.0" izz="0.033822"/>
+    </inertial>
+  </link>
+
+  <!-- =============================================================
+       Flange + tool0 (TCP)
+       ============================================================= -->
+  <joint name="wrist_3-flange" type="fixed">
+    <parent link="wrist_3_link"/>
+    <child link="flange"/>
+    <origin xyz="0 0.0823 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="flange"/>
+
+  <joint name="flange-tool0" type="fixed">
+    <parent link="flange"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 0" rpy="-1.5707963 -1.5707963 0"/>
+  </joint>
+
+  <link name="tool0"/>
+
+</robot>

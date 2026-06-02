@@ -1,0 +1,7 @@
+string frame
+geometry_msgs/Vector3 dxyz_mm
+geometry_msgs/Vector3 drxryrz_deg
+float64 vel_scale
+---
+bool success
+string message

@@ -1,0 +1,12 @@
+std_msgs/Header header
+VisionPickPose[] detections
+bool has_selection
+string selected_label
+string selection_state
+string reason
+uint32 cluster_count
+uint32 candidate_count
+bool selected_pose_publishable
+string selected_pose_state
+string selected_pose_reason
+uint32 selected_pose_sample_count

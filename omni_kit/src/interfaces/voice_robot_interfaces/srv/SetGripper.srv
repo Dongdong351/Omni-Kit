@@ -1,0 +1,7 @@
+string action
+float32 width_mm
+float32 force_n
+---
+bool success
+bool object_detected
+string message

@@ -1,0 +1,14 @@
+# Owner: sdw (손동완 — UR5 트랙)
+# Last updated: 2026-05-04
+physical_link: direct_ethernet
+robot_controller:
+  ip: 192.168.1.11
+  subnet_mask: 255.255.255.0
+  default_gateway: 0.0.0.0
+  preferred_dns_server: 192.168.1.1
+  alternative_dns_server: 0.0.0.0
+gripper:
+  compute_box_ip: 192.168.1.1   # OnRobot Compute Box (Modbus TCP)
+pc:
+  ethernet_interface: enxb0386cf7ea3d
+  ip_cidr: 192.168.1.100/24

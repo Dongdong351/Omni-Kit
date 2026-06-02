@@ -1,0 +1,5 @@
+rootProject.name = 'S14P31S303'
+
+// web/backend 를 composite build 로 포함 — 독립 빌드로 취급하므로
+// web/backend/settings.gradle 및 Dockerfile 은 그대로 유지됨.
+includeBuild 'web/backend'
